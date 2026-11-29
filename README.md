@@ -12,12 +12,12 @@ four default accents, or build any of the 14 Mocha accents.
 
 ## Install
 
-Requirements: Python 3.10+, Pillow, `rsvg-convert` (librsvg).
+Download an archive from the
+[latest release](https://github.com/Zwe-Zwe/cocoa-icons/releases/latest):
+`Cocoa-<Accent>-<version>.tar.xz` for one accent, or `Cocoa-All-…` for all 14.
 
 ```bash
-./build.py all          # builds Base + Pink, Mauve, Peach, Blue into ./build
-./install.sh            # copies them into ~/.local/share/icons
-./install.sh mauve      # or: Base + one accent only
+tar -xf Cocoa-Mauve-*.tar.xz -C ~/.local/share/icons
 ```
 
 Then pick it in System Settings > Colors & Themes > Icons.
@@ -30,12 +30,18 @@ Then pick it in System Settings > Colors & Themes > Icons.
 | `Cocoa-Blue` | Cocoa Blue | `#89b4fa` |
 | `Cocoa-Base` | hidden | shared icons; every accent links into it |
 
-Other accents (rosewater, flamingo, red, maroon, yellow, green, teal, sky,
-sapphire, lavender):
+Releases also include Rosewater, Flamingo, Red, Maroon, Yellow, Green, Teal,
+Sky, Sapphire and Lavender.
+
+### Build from source
+
+Requirements: Python 3.12+, Pillow, `rsvg-convert` (librsvg).
 
 ```bash
-./build.py variants --accents lavender,teal
-./build.py variants --accents all
+./build.py all                          # Base + Pink, Mauve, Peach, Blue into ./build
+./build.py variants --accents teal,sky  # more accents ('all' for all 14)
+./install.sh                            # copy every built theme into ~/.local/share/icons
+./install.sh mauve                      # or: Base + one accent only
 ```
 
 ## Features
@@ -92,11 +98,20 @@ src/squircle-template.svg  the 64px tile
 upstream/                vendored upstream theme snapshot (see upstream/README.md)
 extras/color-schemes/    matching KDE colour scheme
 tools/preview.py         renders docs/preview.png from ./build
-build/                   output (git-ignored)
+tools/package.sh         packs ./build into release archives in ./dist
+.github/workflows/       CI build; a pushed v* tag publishes a release
+build/, dist/            output (git-ignored)
 ```
 
 `./build.py` refuses an upstream copy whose symlinks were flattened into text
 files. It only ever deletes folders that carry its `.icon-theme-build` marker.
+
+## Releasing
+
+1. Add a `## X.Y.Z (date)` section at the top of [CHANGELOG.md](CHANGELOG.md).
+2. Commit, then tag and push: `git tag vX.Y.Z && git push origin main vX.Y.Z`.
+3. GitHub Actions builds all 14 accents and publishes the release with the
+   archives and that changelog section.
 
 ## Limits
 

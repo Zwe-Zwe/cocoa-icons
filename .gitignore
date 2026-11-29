@@ -1,5 +1,6 @@
 # generated themes, unpacked upstream copy and build caches
 /build/
+/dist/
 __pycache__/
 *.pyc
 # editor / OS clutter
