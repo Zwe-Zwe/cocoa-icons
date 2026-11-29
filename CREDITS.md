@@ -1,0 +1,34 @@
+# Credits
+
+This theme is a derivative work and is distributed under the **GNU GPL v3**
+(see `LICENSE`), like the icon set it is built from.
+
+## Upstream icon theme (`upstream/Catppuccin-Mocha.tar.xz`)
+
+An [oomox](https://github.com/themix-project/oomox) recolour of **Suru++**,
+whose own credits (from its `index.theme`) are:
+
+- FreeDesktop Suru icon set: Sam Hewitt, GPL-3.0
+- Original Suru icon set and concept: Matthieu James and the Canonical Design Team
+- Suru++ core developers: Andrea Bonanni (original author), Gustavo Costa
+- Device icons inspired by La Capitaine (Keefer Rourke), GPL-3.0 / MIT
+- Emoji icons derived from Twemoji (Twitter), MIT
+- Mimetype icons based on Numix (Numix Team), GPL-3.0
+- Device, place and several app icons inspired by Papirus (Alexey Varfolomeev), GPL-3.0
+- Numberless icons from Gravit Designer, GPL-3.0 / MIT
+
+## Colours
+
+- Palette: [Catppuccin](https://github.com/catppuccin/palette) Mocha, MIT.
+- `extras/color-schemes/CatppuccinMochaMauveDeep.colors` is a modified copy of
+  the Catppuccin Mocha Mauve KDE colour scheme
+  ([catppuccin/kde](https://github.com/catppuccin/kde), MIT); only the
+  selection colours differ.
+
+This project is not affiliated with or endorsed by the Catppuccin organisation.
+
+## New in this project
+
+App, device, battery and status glyphs in `src/glyphs.py`, the alias table,
+the build and install scripts. App glyphs are simplified geometric marks drawn
+to evoke each app's own logo; app names and logos belong to their owners.

@@ -1,0 +1,250 @@
+# alias<TAB>existing-icon
+# For every theme directory that already holds <existing-icon>.svg the build adds
+# <alias>.svg -> <existing-icon>.svg (and the -symbolic pair when both exist).
+# Never overwrites an icon that already exists.
+
+# --- installed apps whose .desktop Icon= name the theme lacks
+org.kde.dolphin	folder
+brave-desktop	brave-browser
+vscode	visual-studio-code
+com.microsoft.VSCode	visual-studio-code
+xdm-app	xdman
+org.gnome.Meld	meld
+org.nicotine_plus.Nicotine	nicotine-plus
+org.pulseaudio.pavucontrol	pavucontrol
+java27-openjdk	applications-java
+java-openjdk	applications-java
+jetbrains-studio	android-studio
+org.kde.haruna	haruna
+claude	claude-desktop
+com.anthropic.Claude	claude-desktop
+cachy-update	cachy-update-blue
+arch-update	cachy-update-blue
+cachyos-hello	org.cachyos.hello
+outline-manager	@outlineserver_manager
+dev.zed.Zed	zed
+com.github.wwmm.easyeffects-symbolic	com.github.wwmm.easyeffects
+easyeffects	com.github.wwmm.easyeffects
+com.shellyorg.shelly	shelly
+heroic	com.heroicgameslauncher.hgl
+missioncenter	io.missioncenter.MissionCenter
+foliate	com.github.johnfactotum.Foliate
+koreader	rocks.koreader.KOReader
+fooyin	org.fooyin.fooyin
+bazaar	io.github.kolunmi.Bazaar
+high-tide	io.github.nokse22.high-tide
+lstopo	hwloc
+me.kavishdevar.librepods	librepods
+org.strawberrymusicplayer.strawberry	strawberry
+helium	helium-browser
+zen	zen-browser
+amneziavpn	AmneziaVPN
+ghostty	com.mitchellh.ghostty
+alacritty	Alacritty
+org.alacritty.Alacritty	Alacritty
+
+# --- upstream mistakes, fixed with explicit paths ("!" replaces an upstream alias link)
+# qBittorrent's small/symbolic icon pointed at the generic BitTorrent wave logo;
+# use upstream's own mono "qb" tray glyph instead (the 64px icon was already "qb").
+!apps/16/qbittorrent.svg	../../panel/16/qbittorrent-tray.svg
+!apps/symbolic/qbittorrent-symbolic.svg	../../panel/16/qbittorrent-tray.svg
+
+# --- session / power buttons (Kickoff footer, logout screen). Upstream used
+# full-colour Papirus discs; use the theme's own accent glyphs instead.
+# "!!" replaces the upstream real file.
+!!apps/16/system-suspend.svg	../symbolic/system-suspend-symbolic.svg
+!!apps/16@2x/system-suspend.svg	../symbolic/system-suspend-symbolic.svg
+!!apps/64/system-suspend.svg	../symbolic/system-suspend-symbolic.svg
+!!apps/16/system-suspend-hibernate.svg	../symbolic/system-suspend-hibernate-symbolic.svg
+!!apps/16@2x/system-suspend-hibernate.svg	../symbolic/system-suspend-hibernate-symbolic.svg
+!!apps/64/system-suspend-hibernate.svg	../symbolic/system-suspend-hibernate-symbolic.svg
+!!apps/16/system-reboot.svg	../symbolic/system-reboot-symbolic.svg
+!!apps/16@2x/system-reboot.svg	../symbolic/system-reboot-symbolic.svg
+!!apps/64/system-reboot.svg	../symbolic/system-reboot-symbolic.svg
+!!apps/16/system-shutdown.svg	../symbolic/system-shutdown-symbolic.svg
+!!apps/16@2x/system-shutdown.svg	../symbolic/system-shutdown-symbolic.svg
+!!apps/64/system-shutdown.svg	../symbolic/system-shutdown-symbolic.svg
+!!apps/16/system-log-out.svg	../symbolic/system-log-out-symbolic.svg
+!!apps/16@2x/system-log-out.svg	../symbolic/system-log-out-symbolic.svg
+!!apps/64/system-log-out.svg	../symbolic/system-log-out-symbolic.svg
+!!apps/16/system-lock-screen.svg	../symbolic/system-lock-screen-symbolic.svg
+!!apps/16@2x/system-lock-screen.svg	../symbolic/system-lock-screen-symbolic.svg
+!!apps/64/system-lock-screen.svg	../symbolic/system-lock-screen-symbolic.svg
+!!apps/16/system-switch-user.svg	../symbolic/system-switch-user-symbolic.svg
+!!apps/16@2x/system-switch-user.svg	../symbolic/system-switch-user-symbolic.svg
+!!apps/64/system-switch-user.svg	../symbolic/system-switch-user-symbolic.svg
+
+# --- System Settings (Plasma 6 KCM) icons
+applications-all	applications-apps
+input-keyboard-virtual	input-keyboard
+preferences-desktop-activities	preferences-activities
+preferences-desktop-animations	preferences-tweaks-anim
+preferences-desktop-cursors	preferences-desktop-mouse
+preferences-desktop-display-randr	preferences-desktop-display
+preferences-desktop-effects	preferences-tweaks-shadows
+preferences-desktop-feedback	preferences-system-privacy
+preferences-desktop-keyboard-shortcut	preferences-desktop-keyboard-shortcuts
+preferences-desktop-plasma-theme	preferences-desktop-plasma
+preferences-desktop-search	preferences-system-search
+preferences-desktop-tablet	input-tablet
+preferences-desktop-theme-applications	preferences-desktop-theme
+preferences-desktop-theme-global	preferences-theme
+preferences-desktop-theme-windowdecorations	preferences-system-windows
+preferences-desktop-thunderbolt	thunderbolt
+preferences-desktop-touchpad	input-touchpad
+preferences-desktop-touchscreen	input-tablet
+preferences-desktop-virtual	workspace-switcher
+preferences-online-accounts	preferences-desktop-online-accounts
+preferences-security	security-high
+preferences-security-firewall	preferences-system-firewall
+preferences-system-disks	disk-utility
+preferences-system-network-connection	preferences-system-network
+preferences-system-tabbox	preferences-system-windows-actions
+preferences-system-users	system-users
+system-user-prompt	dialog-password
+pinentry	dialog-password
+plasma-browser-integration	plasma
+
+systemsettings	preferences-system
+
+# --- Plasma 6 Bluetooth widget (missing names fell back to the generic "network" map icon)
+network-bluetooth	bluetooth-active
+network-bluetooth-activated	bluetooth-active
+network-bluetooth-inactive	bluetooth-disabled
+preferences-system-bluetooth-activated	bluetooth-active
+preferences-system-bluetooth-inactive	bluetooth-disabled
+bluetooth-online	bluetooth-active
+bluetooth-offline	bluetooth-disabled
+
+# --- Plasma 6 network widget (plasma-nm). Its names were all missing, so the
+# list fell back to the generic full-colour network-wireless icon (no signal
+# level, no lock) and the mobile-data toggle to the 'network' map icon.
+network-wireless-0	network-wireless-signal-none
+network-wireless-0-locked	network-wireless-secure-signal-none
+network-wireless-20	network-wireless-signal-low
+network-wireless-20-locked	network-wireless-secure-signal-low
+network-wireless-40	network-wireless-signal-ok
+network-wireless-40-locked	network-wireless-secure-signal-ok
+network-wireless-60	network-wireless-signal-good
+network-wireless-60-locked	network-wireless-secure-signal-good
+network-wireless-80	network-wireless-signal-excellent
+network-wireless-80-locked	network-wireless-secure-signal-excellent
+network-wireless-100	network-wireless-signal-excellent
+network-wireless-100-locked	network-wireless-secure-signal-excellent
+network-wireless-connected-00	network-wireless-signal-none
+network-wireless-connected-20	network-wireless-signal-low
+network-wireless-connected-40	network-wireless-signal-ok
+network-wireless-connected-60	network-wireless-signal-good
+network-wireless-connected-80	network-wireless-signal-excellent
+network-wireless-connected-100	network-wireless-signal-excellent
+network-wireless-on	network-wireless-signal-excellent
+network-wireless-off	network-wireless-offline
+network-wireless-disconnected	network-wireless-offline
+network-wireless-bluetooth	bluetooth-active
+network-mobile-0	network-cellular-signal-none
+network-mobile-0-5g	network-cellular-signal-none
+network-mobile-0-edge	network-cellular-signal-none
+network-mobile-0-gprs	network-cellular-signal-none
+network-mobile-0-hsdpa	network-cellular-signal-none
+network-mobile-0-hspa	network-cellular-signal-none
+network-mobile-0-hsupa	network-cellular-signal-none
+network-mobile-0-lte	network-cellular-signal-none
+network-mobile-0-umts	network-cellular-signal-none
+network-mobile-20	network-cellular-signal-low
+network-mobile-20-5g	network-cellular-signal-low
+network-mobile-20-edge	network-cellular-signal-low
+network-mobile-20-gprs	network-cellular-signal-low
+network-mobile-20-hsdpa	network-cellular-signal-low
+network-mobile-20-hspa	network-cellular-signal-low
+network-mobile-20-hsupa	network-cellular-signal-low
+network-mobile-20-lte	network-cellular-signal-low
+network-mobile-20-umts	network-cellular-signal-low
+network-mobile-40	network-cellular-signal-ok
+network-mobile-40-5g	network-cellular-signal-ok
+network-mobile-40-edge	network-cellular-signal-ok
+network-mobile-40-gprs	network-cellular-signal-ok
+network-mobile-40-hsdpa	network-cellular-signal-ok
+network-mobile-40-hspa	network-cellular-signal-ok
+network-mobile-40-hsupa	network-cellular-signal-ok
+network-mobile-40-lte	network-cellular-signal-ok
+network-mobile-40-umts	network-cellular-signal-ok
+network-mobile-60	network-cellular-signal-good
+network-mobile-60-5g	network-cellular-signal-good
+network-mobile-60-edge	network-cellular-signal-good
+network-mobile-60-gprs	network-cellular-signal-good
+network-mobile-60-hsdpa	network-cellular-signal-good
+network-mobile-60-hspa	network-cellular-signal-good
+network-mobile-60-hsupa	network-cellular-signal-good
+network-mobile-60-lte	network-cellular-signal-good
+network-mobile-60-umts	network-cellular-signal-good
+network-mobile-80	network-cellular-signal-excellent
+network-mobile-80-5g	network-cellular-signal-excellent
+network-mobile-80-edge	network-cellular-signal-excellent
+network-mobile-80-gprs	network-cellular-signal-excellent
+network-mobile-80-hsdpa	network-cellular-signal-excellent
+network-mobile-80-hspa	network-cellular-signal-excellent
+network-mobile-80-hsupa	network-cellular-signal-excellent
+network-mobile-80-lte	network-cellular-signal-excellent
+network-mobile-80-umts	network-cellular-signal-excellent
+network-mobile-100	network-cellular-signal-excellent
+network-mobile-100-5g	network-cellular-signal-excellent
+network-mobile-100-edge	network-cellular-signal-excellent
+network-mobile-100-gprs	network-cellular-signal-excellent
+network-mobile-100-hsdpa	network-cellular-signal-excellent
+network-mobile-100-hspa	network-cellular-signal-excellent
+network-mobile-100-hsupa	network-cellular-signal-excellent
+network-mobile-100-lte	network-cellular-signal-excellent
+network-mobile-100-umts	network-cellular-signal-excellent
+network-mobile-on	network-cellular-signal-excellent
+network-mobile-available	network-cellular-signal-excellent
+network-mobile-off	network-cellular-offline
+network-flightmode-on	airplane-mode
+network-flightmode-off	airplane-mode
+network-unavailable	network-offline
+network-wired-activated	network-wired
+# symbolic set has levels but no -locked / -20 names: fall back to the level icon
+network-wireless-0-locked-symbolic	network-wireless-signal-none-symbolic
+network-wireless-20-locked-symbolic	network-wireless-signal-weak-symbolic
+network-wireless-40-locked-symbolic	network-wireless-signal-ok-symbolic
+network-wireless-60-locked-symbolic	network-wireless-signal-good-symbolic
+network-wireless-80-locked-symbolic	network-wireless-signal-excellent-symbolic
+network-wireless-100-locked-symbolic	network-wireless-signal-excellent-symbolic
+network-wireless-20-symbolic	network-wireless-signal-weak-symbolic
+network-wireless-connected-20-symbolic	network-wireless-signal-weak-symbolic
+network-mobile-off-symbolic	network-cellular-offline-symbolic
+network-mobile-on-symbolic	network-cellular-signal-excellent-symbolic
+network-mobile-available-symbolic	network-cellular-signal-excellent-symbolic
+
+# --- Plasma 6 Brightness and Colour widget (names were missing, so the tray
+# fell back to Papirus's grey sun)
+brightness-high	gpm-brightness-lcd
+video-display-brightness	gpm-brightness-lcd
+input-keyboard-brightness	gpm-brightness-kbd
+redshift-status-day	redshift-status-off
+input-keyboard-color	input-keyboard
+brightness-high-symbolic	display-brightness-high-symbolic
+video-display-brightness-symbolic	display-brightness-symbolic
+input-keyboard-brightness-symbolic	keyboard-brightness-symbolic
+redshift-status-on-symbolic	night-light-symbolic
+# The brightness pop-up (OSD) asks for ~50px. KDE prefers an exact-size match
+# even for a shortened name, so 'video-display' (blue display-settings tile)
+# beat the 16-47px tray alias. Put the plain names in a 16-512px folder too.
+status/symbolic/video-display-brightness.svg	display-brightness-symbolic.svg
+status/symbolic/input-keyboard-brightness.svg	keyboard-brightness-symbolic.svg
+status/symbolic/brightness-high.svg	display-brightness-high-symbolic.svg
+
+# --- Plasma widgets / launcher
+start-here-kde	kde
+start-here-kde-plasma	kde
+org.kde.plasma.folder	folder
+org.kde.plasma.pager	workspace-switcher
+view-media-track	audio-x-generic
+translate	translator
+Clock	clock
+setting	preferences-system
+
+# --- freedesktop Icon Naming Spec gaps
+accessories-screenshot-tool	accessories-screenshot
+accessories-screenshot-tool-symbolic	accessories-screenshot-symbolic
+modem-symbolic	modem-manager-gui-symbolic
+start-here-symbolic	start-here-archlinux-symbolic

@@ -1,0 +1,763 @@
+#!/usr/bin/env python3
+"""Build the icon themes into ./build/.
+
+  ./build.py all                     Base + the default accents (pink, mauve, peach, blue)
+  ./build.py base [--source DIR]     only the hidden Base theme
+  ./build.py variants [--accents pink,mauve | all]
+
+Base: the upstream theme (upstream/Catppuccin-Mocha.tar.xz, or --source DIR),
+with the oomox highlight blue mapped to Catppuccin Blue, plus the glyphs in
+src/glyphs.py, the aliases in src/aliases.tsv and the app tiles listed in
+src/tile_apps.txt. Hidden in icon pickers.
+Variants: one complete theme per accent; accent-coloured icons are recoloured
+copies, everything else links into Base (which must be installed next to them).
+
+Only folders carrying the marker file are ever deleted.
+"""
+import argparse, os, re, shutil, sys
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(ROOT, "build")                       # generated themes (git-ignored)
+UPSTREAM_TARBALL = os.path.join(ROOT, "upstream", "Catppuccin-Mocha.tar.xz")
+sys.path.insert(0, os.path.join(ROOT, "src"))
+import glyphs  # noqa: E402
+
+# Theme naming: change these two lines to rename the theme.
+PREFIX = "Cocoa"      # folder names: PREFIX-Base, PREFIX-Mauve, ...
+DISPLAY = "Cocoa"     # names shown in System Settings
+BASE = f"{PREFIX}-Base"
+MARK = ".icon-theme-build"            # marker in every folder this script may delete
+
+# Official Catppuccin Mocha accents (github.com/catppuccin/palette, palette.json)
+MOCHA = {
+    "rosewater": "#f5e0dc", "flamingo": "#f2cdcd", "pink": "#f5c2e7", "mauve": "#cba6f7",
+    "red": "#f38ba8", "maroon": "#eba0ac", "peach": "#fab387", "yellow": "#f9e2af",
+    "green": "#a6e3a1", "teal": "#94e2d5", "sky": "#89dceb", "sapphire": "#74c7ec",
+    "blue": "#89b4fa", "lavender": "#b4befe",
+}
+DEFAULT_ACCENTS = ["pink", "mauve", "peach", "blue"]
+
+UPSTREAM_ACCENT = "#cba6f7"      # what the oomox Catppuccin-Mocha theme was built with
+OOMOX_HIGHLIGHT = "#5294e2"      # oomox default, not a Catppuccin colour
+BASE_HIGHLIGHT = MOCHA["blue"]   # ColorScheme-Highlight in the Base theme
+
+
+def highlight_for(accent):
+    """Secondary colour; must stay distinguishable from the accent."""
+    return MOCHA["sapphire"] if accent in ("blue", "lavender") else MOCHA["blue"]
+
+
+def log(*a):
+    print(*a, flush=True)
+
+
+def safe_rmtree(path):
+    if not os.path.lexists(path):
+        return
+    if not os.path.exists(os.path.join(path, MARK)):
+        sys.exit(f"refusing to delete {path}: not made by this script (no {MARK})")
+    shutil.rmtree(path)
+
+
+def hex_re(*colors):
+    return re.compile("|".join(re.escape(c) for c in colors).encode(), re.I)
+
+
+# ------------------------------------------------------------ index.theme
+def read_index(path):
+    head, sections, cur = [], [], None
+    for line in open(path, encoding="utf-8").read().splitlines():
+        if line.startswith("[") and line.rstrip().endswith("]"):
+            cur = [line.strip()[1:-1], []]
+            sections.append(cur)
+        elif cur is None:
+            head.append(line)
+        else:
+            cur[1].append(line)
+    return head, sections
+
+
+def write_index(path, head, sections):
+    out = list(head)
+    for name, lines in sections:
+        while lines and not lines[-1].strip():
+            lines = lines[:-1]
+        out += [f"[{name}]"] + lines + [""]
+    open(path, "w", encoding="utf-8").write("\n".join(out) + "\n")
+
+
+def set_key(lines, key, value):
+    pat = re.compile(rf"^{re.escape(key)}(\[.*\])?=")
+    lines[:] = [l for l in lines if not (pat.match(l) and "[" in l.split("=")[0])]  # drop translations
+    for i, l in enumerate(lines):
+        if l.startswith(key + "="):
+            lines[i] = f"{key}={value}"
+            return
+    lines.append(f"{key}={value}")
+
+
+def get_key(lines, key):
+    for l in lines:
+        if l.startswith(key + "="):
+            return l.split("=", 1)[1]
+    return None
+
+
+# ------------------------------------------------------------- svg writers
+def paths(glyph, attrs):
+    return "\n".join(
+        f'  <path {attrs}{" fill-rule=" + chr(34) + "evenodd" + chr(34) if eo else ""} d="{d}"/>'
+        for d, eo in glyph)
+
+
+def svg_colorscheme(glyph, size=16):
+    off = (size - 16) / 2
+    tr = f' transform="translate({glyphs.f(off)} {glyphs.f(off)})"' if off else ""
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" version="1.1" '
+            f'viewBox="0 0 {size} {size}">\n <defs>\n  <style id="current-color-scheme" type="text/css">\n'
+            f'   .ColorScheme-Text {{ color:{UPSTREAM_ACCENT.upper()}; }} '
+            f'.ColorScheme-Highlight {{ color:{BASE_HIGHLIGHT}; }}\n  </style>\n </defs>\n'
+            f' <g{tr}>\n{paths(glyph, "class=" + chr(34) + "ColorScheme-Text" + chr(34) + " style=" + chr(34) + "fill:currentColor" + chr(34))}\n </g>\n</svg>\n')
+
+
+def svg_symbolic(glyph):
+    return ('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" version="1.1" viewBox="0 0 16 16">\n'
+            f'{paths(glyph, "style=" + chr(34) + "fill:" + UPSTREAM_ACCENT.upper() + chr(34))}\n</svg>\n')
+
+
+def svg_squircle(glyph, bg, fg):
+    t = open(os.path.join(ROOT, "src", "squircle-template.svg"), encoding="utf-8").read()
+    body = "\n".join(f'  <path{" fill-rule=" + chr(34) + "evenodd" + chr(34) if eo else ""} d="{d}"/>'
+                     for d, eo in glyph)
+    return (t.replace("{BG1}", bg[0]).replace("{BG2}", bg[1]).replace("{FG}", fg)
+             .replace("{TX}", "52").replace("{TY}", "50").replace("{SC}", "9.5").replace("{GLYPH}", body))
+
+
+def svg_emblem(glyph, size):
+    s = size / 16
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" version="1.1" '
+            f'viewBox="0 0 {size} {size}">\n <g transform="scale({glyphs.f(s)})">\n'
+            f'  <circle style="fill:#252a35" cx="8" cy="8" r="7"/>\n'
+            f'{paths(glyph, "style=" + chr(34) + "fill:#ffffff" + chr(34))}\n </g>\n</svg>\n')
+
+
+
+
+# ------------------------------------------------------------ app tiles
+# Every 64px app icon in one style: Catppuccin surface square + accent glyph.
+# Our own glyphs (APP) use it directly; installed apps listed in
+# src/tile_apps.txt get their upstream one-colour 16px glyph placed on the tile.
+TILE_BG = ("#45475a", "#1e1e2e")
+
+
+def tile_glyph(s):
+    """Inner markup of a one-colour accent glyph (16-unit coordinates), or None."""
+    if "<svg:" in s or "<image" in s:
+        return None
+    s = re.sub(r"<\?xml[^>]*>|<!--.*?-->|<!DOCTYPE[^>]*>", "", s, flags=re.S)
+    m = re.search(r"<svg\b[^>]*>", s)
+    if not m or "</svg>" not in s:
+        return None
+    root, inner = m.group(0), s[m.end():s.rindex("</svg>")]
+    refs = set(re.findall(r"url\(\s*#([^)\s]+)\s*\)", inner)) | set(re.findall(r'href="#([^"]+)"', inner))
+    inner = re.sub(r'<(linearGradient|radialGradient)\b[^>]*\bid="([^"]+)"[^>]*?(?:/>|>.*?</\1>)',
+                   lambda x: x.group(0) if x.group(2) in refs else "", inner, flags=re.S)
+    used = {c for cl in re.findall(r'class="([^"]*)"', inner) for c in cl.split()}
+    inner = re.sub(r"\.((?:ColorScheme|CS-fixed)-[A-Za-z]+)\s*\{[^}]*\}",
+                   lambda x: x.group(0) if x.group(1) in used else "", inner)
+    cols = {c.lower() for c in re.findall(r"#[0-9a-fA-F]{6}\b", inner)}
+    acc = UPSTREAM_ACCENT.lower()
+    if acc not in cols or not cols <= {acc, "#000000", "#ffffff"} or re.search(r"#[0-9a-fA-F]{3}\b", inner):
+        return None
+    inner = re.sub(r"<style\b.*?</style>", "", inner, flags=re.S)
+    # shadow filters break once the glyph is moved onto the tile; drop them
+    inner = re.sub(r"filter\s*:\s*url\([^)]*\)\s*;?", "", inner)
+    inner = re.sub(r'\sfilter="url\([^)]*\)"', "", inner)
+    inner = re.sub(r"currentColor", acc, inner)
+    vb = re.search(r'viewBox="\s*([-\d.]+)[ ,]+([-\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)', root)
+    if vb:
+        x, y, w, h = map(float, vb.groups())
+    else:
+        wm, hm = re.search(r'width="([\d.]+)', root), re.search(r'height="([\d.]+)', root)
+        x = y = 0.0; w = float(wm.group(1)) if wm else 16.0; h = float(hm.group(1)) if hm else w
+    if (x, y, w, h) != (0.0, 0.0, 16.0, 16.0):
+        k = 16.0 / max(w, h)
+        inner = f'<g transform="scale({glyphs.f(k)}) translate({glyphs.f(-x)} {glyphs.f(-y)})">{inner}</g>'
+    return inner
+
+
+def svg_tile_markup(inner):
+    t = open(os.path.join(ROOT, "src", "squircle-template.svg"), encoding="utf-8").read()
+    return (t.replace("{BG1}", TILE_BG[0]).replace("{BG2}", TILE_BG[1]).replace("{FG}", UPSTREAM_ACCENT)
+             .replace("{TX}", "52").replace("{TY}", "50").replace("{SC}", "9.5").replace("{GLYPH}", inner))
+
+
+def build_app_tiles(dst, rep):
+    done, skipped = 0, []
+    for line in open(os.path.join(ROOT, "src", "tile_apps.txt"), encoding="utf-8"):
+        line = line.rstrip("\n")
+        if not line.strip() or line.startswith("#"):
+            continue
+        name, _, srcrel = line.partition("\t")
+        if name in glyphs.APP:
+            continue
+        src = os.path.join(dst, srcrel or f"apps/16/{name}.svg")
+        if not os.path.exists(src):
+            skipped.append(name); continue
+        inner = tile_glyph(open(os.path.realpath(src), encoding="utf-8", errors="ignore").read())
+        if inner is None:
+            skipped.append(name); continue
+        p = os.path.join(dst, f"apps/64/{name}.svg")
+        if os.path.lexists(p):
+            os.remove(p)
+        open(p, "w", encoding="utf-8").write(svg_tile_markup(inner))
+        rep["added"].append(f"apps/64/{name}.svg")
+        done += 1
+    log(f"app tiles: {done} written, skipped (no one-colour glyph): {', '.join(skipped) or 'none'}")
+
+# ------------------------------------------------------------------ battery
+# Plasma's BatteryIcon asks for battery-NNN[-charging][-profile-X] in steps of
+# 10 (and battery-profile-X when full and plugged in). Upstream only had even
+# steps, so e.g. battery-070 fell back to the generic 'battery' power logo.
+# Own set: outline + level bar, red <=10 %, yellow 20 %, accent above; a bolt
+# (XOR'd with the bar so it always shows) when plugged in.
+BATTERY_LOW = "#f38ba8"    # Catppuccin red
+BATTERY_WARN = "#f9e2af"   # Catppuccin yellow
+BATTERY_DIRS = ["panel/16", "panel/22", "panel/24", "status/symbolic"]
+BATTERY_PROFILES = ["performance", "powersave", "balanced", "power-saver"]
+
+
+def svg_battery(level, charging):
+    col = BATTERY_LOW if level <= 10 else BATTERY_WARN if level <= 20 else UPSTREAM_ACCENT.upper()
+    outline = glyphs.rring(1.0, 3.5, 13.0, 9.0, 2.0, 1.25)
+    tip = glyphs.rect(14.4, 6.3, 1.4, 3.4, 0.6)
+    w = 0 if level == 0 else max(1.3, 9.0 * level / 100)
+    bar = glyphs.rect(3.0, 5.5, w, 5.0, 0.7) if w else ""
+    bolt = glyphs.poly((8.7, 5.4), (5.7, 8.35), (7.45, 8.35), (6.6, 10.6), (9.6, 7.55), (7.85, 7.55))
+    inner = bar + (bolt if charging else "")
+    body = (f'  <path fill-rule="evenodd" style="fill:{col}" d="{outline}"/>\n'
+            f'  <path style="fill:{col}" d="{tip}"/>\n')
+    if inner:
+        body += f'  <path fill-rule="evenodd" style="fill:{col}" d="{inner}"/>\n'
+    return ('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" version="1.1" '
+            f'viewBox="0 0 16 16">\n{body}</svg>\n')
+
+
+def build_battery(dst, rep):
+    def place(rel, text=None, link=None):
+        p = os.path.join(dst, rel)
+        if os.path.lexists(p):
+            os.remove(p)
+        if link:
+            os.symlink(link, p)
+        else:
+            open(p, "w", encoding="utf-8").write(text)
+        rep["added"].append(rel)
+    for d in BATTERY_DIRS:
+        if not os.path.isdir(os.path.join(dst, d)):
+            continue
+        sufs = [""] + (["-symbolic"] if d.endswith("symbolic") else [])
+        for lvl in range(0, 101, 10):
+            for ch in (False, True):
+                base = f"battery-{lvl:03d}" + ("-charging" if ch else "")
+                svg = svg_battery(lvl, ch)
+                for suf in sufs:
+                    place(f"{d}/{base}{suf}.svg", text=svg)
+                    for pr in BATTERY_PROFILES:
+                        place(f"{d}/{base}-profile-{pr}{suf}.svg", link=f"{base}{suf}.svg")
+        for suf in sufs:
+            for pr in BATTERY_PROFILES:
+                place(f"{d}/battery-profile-{pr}{suf}.svg", link=f"battery-100-charging{suf}.svg")
+
+# ------------------------------------------------- optical size normalising
+# Panel/tray and symbolic icons were drawn at very different sizes inside their
+# canvas (panel/24: 67%, panel/22: 73%, */symbolic: ~90%), so the tray mixed
+# tiny and huge glyphs. Every real file in these folders is measured (rendered
+# with rsvg-convert) and re-wrapped so its glyph fills FILL of the canvas,
+# centred. Square-ish glyphs get a little less so they don't look heavier.
+NORMALISE_DIRS = ["panel/16", "panel/22", "panel/24", "actions/symbolic", "apps/symbolic",
+                  "categories/symbolic", "devices/symbolic", "mimetypes/symbolic",
+                  "places/symbolic", "status/symbolic"]
+FILL = 0.86
+SQUARE_PENALTY = 0.10
+CACHE = os.path.join(OUT, ".measure-cache.json")
+ROOT_TAG = re.compile(r"<svg\b[^>]*>", re.S)
+
+
+def _num(tag, attr):
+    m = re.search(rf'\b{attr}="\s*([-\d.]+)', tag)
+    return float(m.group(1)) if m else None
+
+
+def _viewbox(tag):
+    m = re.search(r'viewBox="([^"]+)"', tag)
+    if m:
+        v = [float(x) for x in re.split(r"[\s,]+", m.group(1).strip())]
+        if len(v) == 4 and v[2] > 0 and v[3] > 0:
+            return v
+    w, h = _num(tag, "width"), _num(tag, "height")
+    return [0, 0, w, h] if w and h else None
+
+
+def _measure(job):
+    """-> (key, [x0,y0,x1,y1] in 0..1 of the viewBox) or (key, None)."""
+    import subprocess, io
+    from PIL import Image
+    key, path = job
+    px = 256
+    r = subprocess.run(["rsvg-convert", "-w", str(px), "-h", str(px), path], capture_output=True)
+    if r.returncode or not r.stdout:
+        return key, None
+    a = Image.open(io.BytesIO(r.stdout)).getchannel("A").point(lambda v: 255 if v > 40 else 0)
+    bb = a.getbbox()
+    return key, ([b / px for b in bb] if bb else None)
+
+
+def normalise_sizes(theme):
+    import hashlib, json
+    from concurrent.futures import ProcessPoolExecutor
+    cache = json.load(open(CACHE)) if os.path.exists(CACHE) else {}
+    files, seen = [], set()
+    for d in NORMALISE_DIRS:
+        full = os.path.join(theme, d)
+        if not os.path.isdir(full) or os.path.realpath(full) in seen:
+            continue
+        seen.add(os.path.realpath(full))
+        canvas = int(d.split("/")[1]) if d.split("/")[1].isdigit() else 16
+        for n in sorted(os.listdir(full)):
+            p = os.path.join(full, n)
+            if n.endswith(".svg") and not os.path.islink(p) and os.path.isfile(p):
+                b = open(p, "rb").read()
+                files.append((p, canvas, b, hashlib.sha1(b).hexdigest()))
+    todo = [(h, p) for p, c, b, h in files if h not in cache]
+    if todo:
+        with ProcessPoolExecutor() as ex:
+            for k, bb in ex.map(_measure, todo, chunksize=32):
+                cache[k] = bb
+        json.dump(cache, open(CACHE, "w"))
+    changed = skipped = 0
+    for p, canvas, b, h in files:
+        bb = cache.get(h)
+        s = b.decode("utf-8", "replace")
+        m = ROOT_TAG.search(s)
+        vb = _viewbox(m.group(0)) if m else None
+        if not bb or not vb or "<image" in s or "</svg>" not in s or "<svg:" in s:
+            skipped += 1
+            continue
+        vx, vy, vw, vh = vb
+        # glyph box in viewBox units (render was square, so map each axis)
+        gx0, gy0 = vx + bb[0] * vw, vy + bb[1] * vh
+        gx1, gy1 = vx + bb[2] * vw, vy + bb[3] * vh
+        gw, gh = gx1 - gx0, gy1 - gy0
+        if gw <= 0 or gh <= 0:
+            skipped += 1
+            continue
+        sq = min(gw, gh) / max(gw, gh)
+        target = FILL * canvas * (1 - SQUARE_PENALTY * sq)
+        S = target / max(gw, gh)
+        base_S = canvas / max(vw, vh)
+        S = max(min(S, base_S * 1.45), base_S * 0.5)      # never distort wildly
+        tx = canvas / 2 - S * (gx0 + gw / 2)
+        ty = canvas / 2 - S * (gy0 + gh / 2)
+        if (abs(S / base_S - 1) < 0.03 and abs(tx - (-vx * base_S)) < 0.25
+                and abs(ty - (-vy * base_S)) < 0.25 and vw == canvas and vh == canvas):
+            continue
+        tag = m.group(0)
+        new_tag = re.sub(r'\s(width|height|viewBox)="[^"]*"', "", tag)
+        new_tag = new_tag[:-1].rstrip("/").rstrip() + \
+            f' width="{canvas}" height="{canvas}" viewBox="0 0 {canvas} {canvas}">'
+        inner = s[m.end():s.rindex("</svg>")]
+        keep = "".join(re.findall(r"<defs\b.*?</defs>|<style\b.*?</style>", inner, re.S))
+        body = re.sub(r"<defs\b.*?</defs>|<style\b.*?</style>", "", inner, flags=re.S)
+        out = (s[:m.start()] + new_tag + "\n" + keep +
+               f'\n<g transform="matrix({S:.5f} 0 0 {S:.5f} {tx:.4f} {ty:.4f})">' + body + "</g>\n</svg>\n")
+        open(p, "w", encoding="utf-8").write(out)
+        changed += 1
+    log(f"size-normalised {changed} of {len(files)} panel/symbolic icons "
+        f"(fill {int(FILL * 100)}%, {skipped} unmeasurable left as is)")
+
+
+# ------------------------------------------------------------------ base
+def unpack_upstream():
+    """Extract the vendored upstream snapshot to build/.upstream and return its path."""
+    import tarfile
+    dest = os.path.join(OUT, ".upstream")
+    theme = os.path.join(dest, "Catppuccin-Mocha")
+    if os.path.isdir(theme):
+        shutil.rmtree(dest)
+    os.makedirs(dest, exist_ok=True)
+    log(f"unpacking {os.path.relpath(UPSTREAM_TARBALL, ROOT)}")
+    with tarfile.open(UPSTREAM_TARBALL) as t:
+        t.extractall(dest, filter="tar")
+    return theme
+
+
+def check_source(src):
+    if not os.path.isfile(os.path.join(src, "index.theme")):
+        sys.exit(f"{src}: no index.theme")
+    fake = 0
+    for dp, dn, fn in os.walk(src):
+        for n in fn:
+            p = os.path.join(dp, n)
+            if n.endswith(".svg") and not os.path.islink(p) and os.path.getsize(p) < 200:
+                if b"<svg" not in open(p, "rb").read():
+                    fake += 1
+    if fake:
+        sys.exit(f"{src}: {fake} .svg files are not SVGs (symlinks flattened into text). "
+                 "Use an intact copy, e.g. ~/.local/share/icons/Catppuccin-Mocha")
+
+
+def put(theme, rel, text, report):
+    p = os.path.join(theme, rel)
+    if os.path.lexists(p):
+        report["skipped"].append(rel)
+        return False
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    open(p, "w", encoding="utf-8").write(text)
+    report["added"].append(rel)
+    return True
+
+
+def real_size_dirs(theme, ctx):
+    d = os.path.join(theme, ctx)
+    out = []
+    for n in sorted(os.listdir(d)):
+        p = os.path.join(d, n)
+        if os.path.isdir(p) and not os.path.islink(p) and n.isdigit():
+            out.append(int(n))
+    return out
+
+
+def build_base(src):
+    src = os.path.abspath(os.path.expanduser(src))
+    check_source(src)
+    dst = os.path.join(OUT, BASE)
+    safe_rmtree(dst)
+    log(f"copying {src} -> {dst}")
+    shutil.copytree(src, dst, symlinks=True)
+    open(os.path.join(dst, MARK), "w").write("base\n")
+
+    # oomox highlight blue -> Catppuccin Blue
+    rx = hex_re(OOMOX_HIGHLIGHT)
+    n = 0
+    for dp, dn, fn in os.walk(dst):
+        for name in fn:
+            p = os.path.join(dp, name)
+            if os.path.islink(p) or not name.endswith(".svg"):
+                continue
+            b = open(p, "rb").read()
+            if rx.search(b):
+                open(p, "wb").write(rx.sub(BASE_HIGHLIGHT.encode(), b))
+                n += 1
+    log(f"highlight {OOMOX_HIGHLIGHT} -> {BASE_HIGHLIGHT} in {n} files")
+
+    # oomox left some one-colour glyphs in its stock grey (e.g. emblem-music,
+    # used by System Settings > System Sounds). Recolour files whose ONLY colour
+    # is that grey to the accent; multi-colour icons are left alone.
+    grey = re.compile(rb"#5c616c", re.I)
+    anyhex = re.compile(rb"#[0-9a-fA-F]{6}\b")
+    n = 0
+    for dp, dn, fn in os.walk(dst):
+        for name in fn:
+            p = os.path.join(dp, name)
+            if os.path.islink(p) or not name.endswith(".svg"):
+                continue
+            b = open(p, "rb").read()
+            cols = {c.lower() for c in anyhex.findall(b)}
+            if cols == {b"#5c616c"}:
+                open(p, "wb").write(grey.sub(UPSTREAM_ACCENT.encode(), b))
+                n += 1
+    log(f"stock grey -> accent in {n} one-colour files")
+
+    rep = {"added": [], "skipped": []}
+    # app icons
+    for name, a in glyphs.APP.items():
+        if a.get("override"):
+            for rel in (f"apps/16/{name}.svg", f"apps/64/{name}.svg", f"apps/symbolic/{name}-symbolic.svg"):
+                p = os.path.join(dst, rel)
+                if os.path.islink(p):
+                    os.remove(p)
+        if a.get("replace64") and os.path.lexists(os.path.join(dst, f"apps/64/{name}.svg")):
+            os.remove(os.path.join(dst, f"apps/64/{name}.svg"))
+        put(dst, f"apps/16/{name}.svg", svg_colorscheme(a["glyph"]), rep)
+        put(dst, f"apps/64/{name}.svg", svg_squircle(a["glyph"], TILE_BG, UPSTREAM_ACCENT), rep)
+        if a["symbolic"]:
+            put(dst, f"apps/symbolic/{name}-symbolic.svg", svg_symbolic(a["glyph"]), rep)
+        for t in a["tray"]:
+            put(dst, f"panel/16/{t}.svg", svg_colorscheme(a["glyph"], 16), rep)
+            put(dst, f"panel/22/{t}.svg", svg_colorscheme(a["glyph"], 22), rep)
+            put(dst, f"panel/24/{t}.svg", svg_colorscheme(a["glyph"], 24), rep)
+    # standard symbolic icons
+    for name, (ctx, g) in glyphs.SYM.items():
+        put(dst, f"{ctx}/{name}.svg", svg_symbolic(g), rep)
+    build_battery(dst, rep)
+    for name, g in glyphs.DEVICE_TILES.items():
+        p = os.path.join(dst, f"devices/64/{name}.svg")
+        if os.path.lexists(p):
+            os.remove(p)
+        put(dst, f"devices/64/{name}.svg",
+            svg_squircle(g, TILE_BG, UPSTREAM_ACCENT), rep)
+    # upstream action icons replaced on purpose (only where they already exist)
+    for name, g in glyphs.REPLACE_ACTIONS.items():
+        for s in real_size_dirs(dst, "actions"):
+            p = os.path.join(dst, f"actions/{s}/{name}.svg")
+            if os.path.lexists(p) and s <= 24:
+                os.remove(p)
+                put(dst, f"actions/{s}/{name}.svg", svg_colorscheme(g, s), rep)
+        p = os.path.join(dst, f"actions/symbolic/{name}-symbolic.svg")
+        if os.path.islink(p):
+            os.remove(p)
+        put(dst, f"actions/symbolic/{name}-symbolic.svg", svg_symbolic(g), rep)
+    # emblems in the theme's own disc style
+    for name, g in glyphs.EMBLEM_STYLE.items():
+        for s in real_size_dirs(dst, "emblems"):
+            put(dst, f"emblems/{s}/{name}.svg", svg_emblem(g, s), rep)
+
+    # aliases
+    al = {"added": 0, "missing": []}
+    for line in open(os.path.join(ROOT, "src", "aliases.tsv"), encoding="utf-8"):
+        line = line.rstrip("\n")
+        if not line.strip() or line.startswith("#"):
+            continue
+        alias, target = line.split("\t")
+        if "/" in alias:
+            # explicit path form: [!]dir/name.svg <TAB> relative-link-target
+            # "!" may replace an existing upstream *symlink*; "!!" also replaces a
+            # real upstream file (used for deliberate restyles)
+            force = alias.startswith("!")
+            force_file = alias.startswith("!!")
+            rel = alias.lstrip("!")
+            p = os.path.join(dst, rel)
+            if not os.path.exists(os.path.join(os.path.dirname(p), target)):
+                al["missing"].append(f"{rel} -> {target}")
+            elif os.path.lexists(p) and not force_file and not (force and os.path.islink(p)):
+                pass
+            else:
+                if os.path.lexists(p):
+                    os.remove(p)
+                os.symlink(target, p)
+                al["added"] += 1
+            continue
+        hit = False
+        for dp, dn, fn in os.walk(dst):
+            if os.path.islink(dp):
+                continue
+            for a_name, t_name in ((alias, target), (alias + "-symbolic", target + "-symbolic")):
+                if t_name + ".svg" in fn and not os.path.lexists(os.path.join(dp, a_name + ".svg")):
+                    os.symlink(t_name + ".svg", os.path.join(dp, a_name + ".svg"))
+                    al["added"] += 1
+                    hit = True
+                elif t_name + ".svg" in fn:
+                    hit = True
+        if not hit:
+            al["missing"].append(f"{alias} -> {target}")
+
+    build_app_tiles(dst, rep)
+    normalise_sizes(dst)
+    pin_classes(dst)
+
+    # index.theme
+    head, secs = read_index(os.path.join(dst, "index.theme"))
+    main = next(s for s in secs if s[0] == "Icon Theme")[1]
+    set_key(main, "Name", f"{DISPLAY} Base")
+    set_key(main, "Comment", f"Shared icons for the {DISPLAY} accents (not meant to be picked directly)")
+    set_key(main, "Inherits", "Papirus-Dark,breeze-dark,hicolor")
+    set_key(main, "Hidden", "true")
+    # Upstream says FollowsColorScheme=true, which makes Plasma repaint every
+    # icon using class="ColorScheme-Text" in the panel/window text colour (white),
+    # so the accent only showed on icons with a hard-coded fill. Keep the accent.
+    set_key(main, "FollowsColorScheme", "false")
+    # upstream lists some intl/* folders that do not exist; drop them
+    dirs = [d for d in get_key(main, "Directories").split(",") if os.path.isdir(os.path.join(dst, d))]
+    if "mimetypes/symbolic" not in dirs and os.path.isdir(os.path.join(dst, "mimetypes/symbolic")):
+        dirs.append("mimetypes/symbolic")
+        secs.append(["mimetypes/symbolic", ["Context=MimeTypes", "Size=16", "MinSize=16",
+                                            "MaxSize=512", "Type=Scalable"]])
+    set_key(main, "Directories", ",".join(dirs))
+    # HiDPI tray fix: let the 24px mono panel icons serve 24..47px requests so the
+    # grey full-colour status/48 icons (MinSize 48) stop winning at 1.5x scale.
+    for name, lines in secs:
+        if name in ("panel/24", "panel/24@2x"):
+            set_key(lines, "Type", "Scalable")
+            set_key(lines, "MinSize", "24")
+            set_key(lines, "MaxSize", "47")
+    write_index(os.path.join(dst, "index.theme"), head, secs)
+
+    log(f"extra icons added: {len(rep['added'])}  (skipped, already existed: {len(rep['skipped'])})")
+    for s in rep["skipped"]:
+        log("   exists:", s)
+    log(f"alias links added: {al['added']}")
+    for m in al["missing"]:
+        log("   alias target not found:", m)
+
+
+# -------------------------------------------------------------- variants
+
+# ------------------------------------------------- selection-aware glyphs
+# KDE only recolours icons of a theme with FollowsColorScheme=true, and only
+# elements with a ColorScheme-* class inside a <style id="current-color-scheme">
+# file. Measured with KIconLoader: ColorScheme-Highlight -> the colour scheme's
+# selection colour normally and its selected-text colour (dark) on a selected
+# row; ColorScheme-Text -> the text colour (the old "everything white" bug).
+# So: Base pins every class (renamed, no recolouring at all), and variants turn
+# icons whose ONLY colour is the accent into live ColorScheme-Highlight glyphs.
+# Off by default: with it on, glyphs take the colour scheme's *selection* colour
+# (so a selection colour that differs from the accent would recolour every icon),
+# and Kirigami lists ignore it anyway. Fixed accent colours + a selection colour
+# that differs from the accent (see README) works everywhere instead.
+FOLLOW_SCHEME = False
+PIN = (b"ColorScheme-", b"CS-fixed-", b'id="current-color-scheme"', b'id="cs-fixed"')
+TAG_RE = re.compile(r"<(?!/|\?|!|style\b|svg\b|defs\b|stop\b)([A-Za-z][\w:.-]*)\b[^>]*>")
+CLASS_RE = re.compile(r"(ColorScheme|CS-fixed)-[A-Za-z]+")
+
+
+def pin_classes(dst):
+    n = 0
+    for dp, dn, fn in os.walk(dst):
+        for name in fn:
+            p = os.path.join(dp, name)
+            if os.path.islink(p) or not name.endswith(".svg"):
+                continue
+            b = open(p, "rb").read()
+            if PIN[0] in b or PIN[2] in b:
+                open(p, "wb").write(b.replace(PIN[0], PIN[1]).replace(PIN[2], PIN[3]))
+                n += 1
+    log(f"pinned colour-scheme classes in {n} files")
+
+
+def follow_scheme(b, acc):
+    """bytes of a recoloured accent file -> live ColorScheme-Highlight version,
+    or None when it is not a plain one-colour accent glyph (left pinned)."""
+    try:
+        s = b.decode("utf-8")
+    except UnicodeDecodeError:
+        return None
+    low = acc.lower()
+    # oomox style blocks define every ColorScheme class; drop rules no element uses
+    used = set(re.findall(r'class="[^"]*?((?:ColorScheme|CS-fixed)-[A-Za-z]+)', s))
+    used |= {c for cl in re.findall(r'class="([^"]*)"', s) for c in cl.split()}
+    s = re.sub(r"\.((?:ColorScheme|CS-fixed)-[A-Za-z]+)\s*\{[^}]*\}",
+               lambda m: m.group(0) if m.group(1) in used else "", s)
+    # oomox 16px glyphs carry a palette of unused gradients; drop unreferenced ones
+    refs = set(re.findall(r"url\(\s*#([^)\s]+)\s*\)", s)) | set(re.findall(r'href="#([^"]+)"', s))
+    s = re.sub(r'<(linearGradient|radialGradient)\b[^>]*\bid="([^"]+)"[^>]*?(?:/>|>.*?</\1>)',
+               lambda m: m.group(0) if m.group(2) in refs else "", s, flags=re.S)
+    cols = {c.lower() for c in re.findall(r"#[0-9a-fA-F]{6}\b", s)}
+    if cols != {low} or "<image" in s or "<svg:" in s or "stop-color" in s or re.search(r"#[0-9a-fA-F]{3}\b", s):
+        return None
+    s = CLASS_RE.sub("ColorScheme-Highlight", s).replace('id="cs-fixed"', 'id="current-color-scheme"')
+    acc_rx = re.escape(low)
+
+    def fix(m):
+        t = m.group(0)
+        if not re.search(acc_rx, t, re.I):
+            return t
+        t = re.sub(r"(fill|stroke)\s*:\s*" + acc_rx, r"\1:currentColor", t, flags=re.I)
+        t = re.sub(r'(fill|stroke)\s*=\s*"' + acc_rx + '"', r'\1="currentColor"', t, flags=re.I)
+        t = re.sub(r"(?<![-\w])color\s*:\s*" + acc_rx + r"\s*;?", "", t, flags=re.I)
+        t = re.sub(r'(?<![-\w])color\s*=\s*"' + acc_rx + '"', "", t, flags=re.I)
+        if "class=" in t:
+            if "ColorScheme-Highlight" not in t:
+                t = re.sub(r'class="', 'class="ColorScheme-Highlight ', t, count=1)
+        else:
+            t = re.sub(r"^<([A-Za-z][\w:.-]*)", r'<\1 class="ColorScheme-Highlight"', t)
+        return t
+    s = TAG_RE.sub(fix, s)
+    rule = f".ColorScheme-Highlight {{ color:{low}; }}"
+    if 'id="current-color-scheme"' in s:
+        if ".ColorScheme-Highlight" not in s.split('id="current-color-scheme"', 1)[1].split("</style>", 1)[0]:
+            s = re.sub(r'(<style[^>]*id="current-color-scheme"[^>]*>)', r"\1" + rule + " ", s, count=1)
+    else:
+        s = re.sub(r"(<svg\b[^>]*>)", r'\1<defs><style id="current-color-scheme" type="text/css">'
+                   + rule + "</style></defs>", s, count=1)
+    # every remaining accent must be a ColorScheme-Highlight colour definition
+    rest = re.sub(r"\.ColorScheme-Highlight\s*\{\s*color\s*:\s*" + acc_rx + r"\s*;?\s*\}", "", s, flags=re.I)
+    if re.search(acc_rx, rest, re.I) or 'id="current-color-scheme"' not in s:
+        return None
+    return s.encode("utf-8")
+
+def build_variant(accent):
+    base = os.path.join(OUT, BASE)
+    if not os.path.isdir(base):
+        sys.exit("build the base first: ./build.py base --source ...")
+    acc = MOCHA[accent]
+    hl = highlight_for(accent)
+    title = accent.capitalize()
+    dst = os.path.join(OUT, f"{PREFIX}-{title}")
+    safe_rmtree(dst)
+    os.makedirs(dst)
+    open(os.path.join(dst, MARK), "w").write(f"variant {accent} {acc}\n")
+
+    swap = {UPSTREAM_ACCENT.lower(): acc, BASE_HIGHLIGHT.lower(): hl}
+    want = [UPSTREAM_ACCENT] + ([BASE_HIGHLIGHT] if hl != BASE_HIGHLIGHT else [])
+    find = hex_re(*want)
+    sub_rx = hex_re(*swap)
+
+    # The variant is a complete tree with the same layout as Base, so icon lookup
+    # behaves exactly like the upstream theme (a thin overlay would make GTK/KDE
+    # pick a small mono accent glyph over Base's full-colour large icon).
+    #   accent-coloured file -> real recoloured copy
+    #   any other file       -> relative link into ../Cocoa-Base
+    #   symlinks (aliases, dir links like 22 -> 16) -> copied verbatim
+    n_acc = n_ref = n_lnk = n_live = 0
+    for dp, dn, fn in os.walk(base):
+        rd = os.path.relpath(dp, base)
+        od = os.path.normpath(os.path.join(dst, rd))
+        os.makedirs(od, exist_ok=True)
+        for name in dn + fn:
+            p = os.path.join(dp, name)
+            out = os.path.join(od, name)
+            if name == MARK or (rd == "." and name == "index.theme"):
+                continue
+            if os.path.islink(p):
+                os.symlink(os.readlink(p), out)
+                n_lnk += 1
+            elif os.path.isdir(p):
+                continue
+            else:
+                b = open(p, "rb").read() if name.endswith(".svg") else b""
+                if b and find.search(b):
+                    rb = sub_rx.sub(lambda m: swap[m.group(0).decode().lower()].encode(), b)
+                    live = follow_scheme(rb, acc) if FOLLOW_SCHEME else None
+                    if live is not None:
+                        rb = live
+                        n_live += 1
+                    open(out, "wb").write(rb)
+                    n_acc += 1
+                else:
+                    os.symlink(os.path.relpath(p, od), out)
+                    n_ref += 1
+        dn[:] = [d for d in dn if not os.path.islink(os.path.join(dp, d))]
+
+    head, secs = read_index(os.path.join(base, "index.theme"))
+    main = next(s for s in secs if s[0] == "Icon Theme")[1]
+    set_key(main, "Name", f"{DISPLAY} {title}")
+    set_key(main, "Comment", f"Catppuccin Mocha icons with the {title} accent ({acc}); needs {BASE} next to it")
+    set_key(main, "Inherits", "Papirus-Dark,breeze-dark,hicolor")
+    main[:] = [l for l in main if not l.startswith("Hidden=")]
+    set_key(main, "FollowsColorScheme", "true" if FOLLOW_SCHEME else "false")
+    write_index(os.path.join(dst, "index.theme"), head, secs)
+    log(f"{PREFIX}-{title}: accent {acc}, highlight {hl}: {n_acc} recoloured, "
+        f"{n_ref} shared from Base, {n_lnk} aliases/dir links, {n_live} selection-aware")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("step", choices=["base", "variants", "all"])
+    ap.add_argument("--source", help="upstream theme folder (default: the vendored upstream/ snapshot)")
+    ap.add_argument("--accents", default=",".join(DEFAULT_ACCENTS),
+                    help=f"comma list or 'all' (choices: {', '.join(MOCHA)})")
+    a = ap.parse_args()
+    if a.step in ("base", "all"):
+        os.makedirs(OUT, exist_ok=True)
+        build_base(a.source or unpack_upstream())
+    if a.step in ("variants", "all"):
+        accents = list(MOCHA) if a.accents == "all" else [x.strip().lower() for x in a.accents.split(",")]
+        for x in accents:
+            if x not in MOCHA:
+                ap.error(f"unknown accent {x}")
+            build_variant(x)
+
+
+if __name__ == "__main__":
+    main()

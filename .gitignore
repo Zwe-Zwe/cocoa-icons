@@ -1,0 +1,8 @@
+# generated themes, unpacked upstream copy and build caches
+/build/
+__pycache__/
+*.pyc
+# editor / OS clutter
+*.swp
+*~
+.DS_Store
