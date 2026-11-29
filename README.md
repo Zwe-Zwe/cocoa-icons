@@ -47,10 +47,13 @@ Requirements: Python 3.12+, Pillow, `rsvg-convert` (librsvg).
 ## Features
 
 - **One app icon style.** 64px app icons (launcher, dock, Alt+Tab) are a Mocha
-  surface tile with an accent glyph. There are about 50 glyphs drawn for this
-  theme (Claude, Cider, Zen, Helium, Zed, Ghostty, CachyOS tools, LocalSend, ...).
-  The apps listed in `src/tile_apps.txt` get their upstream one-colour glyph
-  placed on the same tile.
+  surface tile with an accent glyph: about 570 icon names in all, covering
+  popular apps like VS Code, Discord, OBS, GIMP, Krita, Blender, VLC, Chrome,
+  Obsidian, Signal, Steam and the KDE apps. About 75 glyphs are drawn for this
+  theme (Claude, Cider, Zen, Helium, Zed, Ghostty, WezTerm, GIMP, Obsidian,
+  CachyOS tools, ...); the apps in `src/tile_apps.txt` get their upstream
+  one-colour glyph on the same tile. Run `tools/audit.py` to see which of your
+  apps still lack a tile.
 - **Accent everywhere.** Folders, 16/22px glyphs, panel and tray icons, actions and
   symbolic icons are recoloured per accent (about 9,500 files per variant). The
   oomox highlight blue `#5294e2` becomes Catppuccin Blue, or Sapphire in the
@@ -97,6 +100,7 @@ src/tile_apps.txt        apps whose upstream glyph gets the tile treatment
 src/squircle-template.svg  the 64px tile
 upstream/                vendored upstream theme snapshot (see upstream/README.md)
 extras/color-schemes/    matching KDE colour scheme
+tools/audit.py           lists installed apps without a Cocoa tile
 tools/preview.py         renders docs/preview.png from ./build
 tools/package.sh         packs ./build into release archives in ./dist
 .github/workflows/       CI build; a pushed v* tag publishes a release

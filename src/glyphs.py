@@ -597,6 +597,126 @@ def _():
             (poly((8, 8.4), (9.9, 13), (6.1, 13)), False)]
 
 
+@app("wezterm", "#45475a", "#1e1e2e", fg="#cba6f7")
+@app("org.wezfurlong.wezterm", "#45475a", "#1e1e2e", fg="#cba6f7")
+def _():
+    # terminal window with a W
+    w = polyline([(4.2, 6.2), (5.6, 11.2), (8, 7.6), (10.4, 11.2), (11.8, 6.2)], 1.5)
+    return [(rring(1.2, 2.2, 13.6, 11.6, 2.2, 1.3), True)] + w
+
+
+@app("foot", "#45475a", "#1e1e2e", fg="#cba6f7")
+def _():
+    # footprint: sole and five toes
+    return [(rect(4.4, 6.4, 6.6, 8.8, 3.3), False), (circle(4.9, 4.4, 1.25), False),
+            (circle(7.3, 3.0, 1.1), False), (circle(9.5, 3.1, 0.95), False),
+            (circle(11.3, 4.1, 0.85), False), (circle(12.5, 5.7, 0.75), False)]
+
+
+# ---------------------------------------------- popular apps, own glyphs
+@app("gimp", "#45475a", "#1e1e2e", fg="#cba6f7", replace64=True)
+@app("org.gimp.GIMP", "#45475a", "#1e1e2e", fg="#cba6f7", replace64=True)
+def _():
+    # Wilber-like head: two ears, snout, eye; brush stroke under it
+    head = circle(7, 8.6, 4.8) + circle(8.4, 7.8, 1.1)
+    return [(head, True),
+            (poly((2.9, 6.4), (3.4, 1.0), (6.6, 4.2)), False),
+            (poly((7.6, 4.0), (10.6, 1.0), (11.2, 5.6)), False),
+            (poly((10.6, 7.8), (15.2, 9.6), (11.0, 12.2)), False),
+            (cap(2.4, 14.8, 9.2, 14.8, 1.3), False)]
+
+
+@app("obsidian", "#45475a", "#1e1e2e", fg="#cba6f7")
+@app("md.obsidian.Obsidian", "#45475a", "#1e1e2e", fg="#cba6f7")
+def _():
+    # faceted crystal with one facet cut out
+    gem = poly((8.2, 0.8), (13.0, 4.6), (12.2, 12.4), (7.0, 15.2), (3.2, 11.0), (4.4, 4.2))
+    facet = poly((8.4, 3.4), (10.6, 6.4), (7.6, 12.6), (6.4, 7.0))
+    return [(gem + facet, True)]
+
+
+@app("logseq", "#45475a", "#1e1e2e", fg="#cba6f7")
+def _():
+    # three soft blobs
+    return [(circle(5.6, 10.4, 3.8), False), (rect(7.6, 2.4, 7.2, 4.6, 2.3), False),
+            (circle(12.4, 11.8, 2.0), False)]
+
+
+@app("notion-app", "#45475a", "#1e1e2e", fg="#cba6f7")
+@app("notion", "#45475a", "#1e1e2e", fg="#cba6f7")
+def _():
+    n = poly((4.8, 4.4), (6.6, 4.4), (9.6, 9.0), (9.6, 4.4), (11.2, 4.4), (11.2, 11.6),
+             (9.4, 11.6), (6.4, 7.0), (6.4, 11.6), (4.8, 11.6))
+    return [(rring(1.4, 1.4, 13.2, 13.2, 2.2, 1.3), True), (n, False)]
+
+
+@app("microsoft-edge", "#45475a", "#1e1e2e", fg="#cba6f7")
+@app("com.microsoft.Edge", "#45475a", "#1e1e2e", fg="#cba6f7")
+def _():
+    # an "e": open ring with a bar through the middle
+    return [(arcband(8, 8, 7, 4.8, 35, 360), False), (rect(3.4, 7.0, 11.6, 2.0, 0.4), False)]
+
+
+@app("teams-for-linux", "#45475a", "#1e1e2e", fg="#cba6f7")
+def _():
+    t = poly((3.4, 6.6), (9.2, 6.6), (9.2, 8.1), (7.1, 8.1), (7.1, 12.6), (5.5, 12.6), (5.5, 8.1), (3.4, 8.1))
+    return [(rect(1.2, 4.6, 9.4, 9.4, 1.6) + t, True), (circle(13.0, 4.4, 1.9), False),
+            (rect(11.4, 7.0, 3.6, 6.2, 1.8), False)]
+
+
+@app("protonvpn", "#45475a", "#1e1e2e", fg="#cba6f7")
+@app("proton-vpn-logo", "#45475a", "#1e1e2e", fg="#cba6f7")
+def _():
+    # downward triangle with an inner triangle cut out
+    return [(poly((1.4, 2.6), (14.6, 2.6), (8, 14.6)) + poly((4.9, 4.8), (11.1, 4.8), (8, 10.6)), True)]
+
+
+@app("proton-pass", "#45475a", "#1e1e2e", fg="#cba6f7")
+@app("me.proton.Pass", "#45475a", "#1e1e2e", fg="#cba6f7")
+def _():
+    keyhole = "M6.8,8.4A2,2 0 1 1 9.2,8.4L9.8,12.2H6.2Z"
+    return [(rect(2.4, 1.4, 11.2, 13.2, 3.6) + keyhole, True)]
+
+
+@app("com.github.flxzt.rnote", "#45475a", "#1e1e2e", fg="#cba6f7")
+@app("rnote", "#45475a", "#1e1e2e", fg="#cba6f7")
+def _():
+    # page outline with a pen across it
+    return [(rring(1.6, 1.4, 9.6, 13.2, 1.5, 1.2), True), (cap(7.4, 12.0, 13.8, 3.2, 2.0), False),
+            (poly((6.4, 13.4), (6.9, 11.0), (8.4, 12.1)), False)]
+
+
+# installed here: Tauon, Yazi, Amberol, Resonance
+@app("tauonmb", "#45475a", "#1e1e2e", fg="#cba6f7")
+def _():
+    # ring with a T inside
+    t = poly((4.8, 4.8), (11.2, 4.8), (11.2, 6.5), (8.9, 6.5), (8.9, 11.6), (7.1, 11.6), (7.1, 6.5), (4.8, 6.5))
+    return [(ring(8, 8, 7.2, 5.8), True), (t, False)]
+
+
+@app("yazi", "#45475a", "#1e1e2e", fg="#cba6f7")
+def _():
+    # duck: body, head with an eye, beak
+    head = circle(6.2, 5.6, 3.4) + circle(7.0, 4.9, 0.8)
+    return [(head, True), (rect(1.4, 8.6, 12.4, 6.2, 3.1), False),
+            (poly((9.2, 4.8), (13.6, 6.0), (9.4, 7.6)), False)]
+
+
+@app("io.bassi.Amberol", "#45475a", "#1e1e2e", fg="#cba6f7")
+def _():
+    # record: disc with centre hole and two groove cuts
+    disc = (circle(8, 8, 7.2) + circle(8, 8, 1.6) + arcband(8, 8, 5.4, 4.6, 200, 300)
+            + arcband(8, 8, 5.4, 4.6, 20, 120))
+    return [(disc, True)]
+
+
+@app("io.github.db_mobile.resonance", "#45475a", "#1e1e2e", fg="#cba6f7")
+def _():
+    # sound waves spreading from a dot
+    return [(circle(4.2, 11.8, 2.1), False), (arcband(4.2, 11.8, 6.6, 5.2, 270, 360), False),
+            (arcband(4.2, 11.8, 10.6, 9.2, 270, 360), False)]
+
+
 # ------------------------------------------------ standard symbolic glyphs
 # name -> (directory, glyph)
 SYM = {}

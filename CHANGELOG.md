@@ -3,6 +3,21 @@
 Release notes for each version. The text under a version heading becomes
 the GitHub release notes when that version is tagged (`v1.0.0` → `## 1.0.0`).
 
+## 1.1.0 (2026-11-30)
+
+More apps get the Cocoa tile: about 570 icon names now, up from about 270.
+
+- ~120 popular apps now use their upstream one-colour glyph on a Mocha tile: VS
+  Code, Discord, OBS, Krita, Inkscape, Blender, Audacity, VLC, Chrome, Brave,
+  Vivaldi, Signal, Slack, KeePassXC, Lutris, JetBrains IDEs, Kodi, the KDE apps
+  and more.
+- New hand-drawn glyphs: GIMP, Obsidian, WezTerm, foot, Logseq, Notion, Edge,
+  Teams for Linux, Proton VPN, Proton Pass, Rnote, Tauon, Yazi, Amberol and
+  Resonance.
+- ~45 aliases for alternative app IDs (Flatpak and KDE names such as
+  `org.kde.kate`, `com.usebottles.bottles`, `io.mpv.Mpv`, `dev.vencord.Vesktop`).
+- `tools/audit.py` lists installed apps that don't have a Cocoa tile yet.
+
 ## 1.0.0 (2026-11-30)
 
 First release.
