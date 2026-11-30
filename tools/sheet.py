@@ -6,6 +6,7 @@
   tools/sheet.py files --size 16          file-type icons at 16px
   tools/sheet.py tray                     panel/tray icons
   tools/sheet.py actions                  common toolbar icons (actions/22, drawn at 44px)
+  tools/sheet.py cursors                  the Cocoa cursors (from src/cursors.py, in the theme's accent)
   tools/sheet.py --names list.txt         icon names from a file (searched in all groups)
   tools/sheet.py all                      every group
 
@@ -19,6 +20,7 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.join(ROOT, "src"))
 import build  # noqa: E402
 
 # group -> (folder in the theme, default size, filter on the resolved file)
@@ -126,9 +128,28 @@ def sheet(theme, title, items, size, out):
     print("wrote", os.path.relpath(out, ROOT), f"({len(items)} icons)")
 
 
+def cursor_sheet(theme, size, out):
+    """every cursor file, first frame, rendered straight from src/cursors.py."""
+    import tempfile
+    import cursors
+    name = os.path.basename(theme)
+    fl = next((f for f, d in build.FLAVOUR_DIRS.items() if d and f"-{d}-" in name), "mocha")
+    acc = next((a for a in build.MOCHA if name.endswith("-" + a.capitalize())), "mauve")
+    pal = build.PALETTES[fl]
+    table = cursors.cursors(pal[acc], pal["red"], pal["crust"])
+    items = []
+    tmp = tempfile.mkdtemp()
+    for n, (_, frames) in table.items():
+        p = os.path.join(tmp, n + ".svg")
+        open(p, "w").write(f'<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">'
+                           f'<defs>{cursors.SHADOW}</defs><g filter="url(#sh)">{frames[0]}</g></svg>')
+        items.append((p, n))
+    sheet(theme, "cursors", items, size, out)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("groups", nargs="*", help=f"{', '.join(GROUPS)} or all")
+    ap.add_argument("groups", nargs="*", help=f"{', '.join(GROUPS)}, cursors or all")
     ap.add_argument("--names", help="file with icon names, one per line")
     ap.add_argument("--theme", default=f"{build.PREFIX}-Mauve")
     ap.add_argument("--size", type=int)
@@ -138,9 +159,12 @@ def main():
     if not os.path.isdir(theme):
         sys.exit(f"not built: {a.theme} (see ./build.py --help)")
     os.makedirs(a.out, exist_ok=True)
-    groups = list(GROUPS) if "all" in a.groups else a.groups
+    groups = list(GROUPS) + ["cursors"] if "all" in a.groups else a.groups
     if not groups and not a.names:
         ap.error("give a group or --names")
+    if "cursors" in groups:
+        groups = [g for g in groups if g != "cursors"]
+        cursor_sheet(theme, a.size or 48, os.path.join(a.out, "cursors.png"))
     for g in groups:
         if g not in GROUPS:
             ap.error(f"unknown group {g}")

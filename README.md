@@ -4,7 +4,8 @@ An icon theme for KDE Plasma in the [Catppuccin](https://catppuccin.com)
 palette. Every app icon is a dark tile with an accent glyph, folders and file
 types share the same style, the tray follows the accent, and the battery icon
 shows the real level. Comes in Mocha, Macchiato, Frappé and the light Latte,
-each with all 14 accents, plus a matching KDE colour scheme for every one.
+each with all 14 accents, plus a matching KDE colour scheme and cursor theme
+for every one.
 
 ![preview](docs/preview.png)
 
@@ -24,7 +25,9 @@ or `Cocoa-All-…` for everything.
 tar -xf Cocoa-Mauve-*.tar.xz -C ~/.local/share/icons
 ```
 
-Then pick it in System Settings > Colors & Themes > Icons.
+Then pick it in System Settings > Colors & Themes > Icons. The archive also
+holds the matching cursor theme: move `Cocoa-*-Cursors` into `~/.icons` (Plasma's
+cursor list reads that folder) and pick it under Pointers.
 
 | Folder | Shows up as | Accent |
 |---|---|---|
@@ -49,7 +52,7 @@ Requirements: Python 3.12+, Pillow, `rsvg-convert` (librsvg).
 ./build.py variants --accents teal,sky  # more accents ('all' for all 14)
 ./build.py variants --flavours latte,frappe --accents mauve      # other flavours ('all')
 ./install.sh                            # copy every built theme into ~/.local/share/icons
-./install.sh mauve frappe-blue          # or: just these, with the bases they need
+./install.sh mauve frappe-blue          # or: just these, with their bases and cursors
 ```
 
 ## Features
@@ -98,6 +101,11 @@ Requirements: Python 3.12+, Pillow, `rsvg-convert` (librsvg).
 - **Latte.** The light flavour uses light tiles lit from the top, the deep
   Latte accents and a slightly darker folder body so folders stand out on a
   light desktop.
+- **Cursors.** Each accent gets a cursor theme (`Cocoa-Mauve-Cursors`, …):
+  a tailless curved arrow head in solid accent with a soft shadow. Links add a
+  dot behind the tip, help/copy/alias/context menu add a small badge with a
+  clean gap, wait and progress spin, and not-allowed is Red. Sizes 24–96 px,
+  including 37 px for 1.55 scaling.
 - **Fallbacks.** Missing icons come from Papirus-Dark, then breeze-dark, then
   hicolor.
 
@@ -125,6 +133,7 @@ Settings, Plasma pop-ups) don't, so it is off.
 build.py                 builder: upstream snapshot -> build/Cocoa-{Base,Pink,...,Latte-Base,...}
 install.sh               copy built themes into ~/.local/share/icons
 src/glyphs.py            hand-drawn glyphs (apps, symbolic, device tiles)
+src/cursors.py           the cursor set; build.py writes the Xcursor themes
 src/aliases.tsv          name -> existing icon aliases
 src/mime_icons.txt       file-type icon names that get the Cocoa page
 src/tile_apps.txt        apps whose upstream glyph gets the tile treatment

@@ -45,7 +45,7 @@ jobs:
 
       - name: Review sheets
         if: ${{ !startsWith(github.ref, 'refs/tags/') }}
-        run: tools/sheet.py apps devices places folders files
+        run: tools/sheet.py apps devices places folders files actions cursors
 
       - uses: actions/upload-artifact@v4
         if: ${{ !startsWith(github.ref, 'refs/tags/') }}

@@ -3,7 +3,7 @@
 
   ./build.py all                     Base + the default accents (pink, mauve, peach, blue)
   ./build.py base [--source DIR]     only the hidden Base theme
-  ./build.py variants [--accents pink,mauve | all]
+  ./build.py variants [--accents pink,mauve | all]   (each accent also gets Cocoa-<Accent>-Cursors)
 
 Base: the upstream theme (upstream/Catppuccin-Mocha.tar.xz, or --source DIR),
 with the oomox highlight blue mapped to Catppuccin Blue, plus the glyphs in
@@ -21,6 +21,7 @@ OUT = os.path.join(ROOT, "build")                       # generated themes (git-
 UPSTREAM_TARBALL = os.path.join(ROOT, "upstream", "Catppuccin-Mocha.tar.xz")
 sys.path.insert(0, os.path.join(ROOT, "src"))
 import glyphs  # noqa: E402
+import cursors  # noqa: E402
 
 # Theme naming: change these two lines to rename the theme.
 PREFIX = "Cocoa"      # folder names: PREFIX-Base, PREFIX-Mauve, ...
@@ -1080,6 +1081,72 @@ def build_variant(accent, flavour="mocha"):
         f"{n_ref} shared from Base, {n_lnk} aliases/dir links, {n_live} selection-aware")
 
 
+def xcursor(images):
+    """Xcursor file from [(nominal size, xhot, yhot, delay ms, PIL RGBA image)]."""
+    import struct
+    from PIL import Image
+    chunks = []
+    for size, xh, yh, delay, im in images:
+        r, g, b_, a_ = im.convert("RGBa").split()           # premultiplied alpha
+        px = Image.merge("RGBA", (b_, g, r, a_)).tobytes()   # little-endian ARGB
+        chunks.append((size, struct.pack("<9I", 36, 0xFFFD0002, size, 1, im.width, im.height, xh, yh, delay) + px))
+    head = struct.pack("<4sIII", b"Xcur", 16, 0x10000, len(chunks))
+    pos = 16 + 12 * len(chunks)
+    toc, body = b"", b""
+    for size, c in chunks:
+        toc += struct.pack("<III", 0xFFFD0002, size, pos + len(body))
+        body += c
+    return head + toc + body
+
+
+def build_cursors(accent, flavour="mocha"):
+    """Cocoa-<Accent>-Cursors: Xcursor theme from src/cursors.py in this accent."""
+    import io, subprocess
+    from concurrent.futures import ThreadPoolExecutor
+    from PIL import Image
+    pal = PALETTES[flavour]
+    title = accent.capitalize()
+    name = theme_name(title, flavour) + "-Cursors"
+    dst = os.path.join(OUT, name)
+    safe_rmtree(dst)
+    os.makedirs(os.path.join(dst, "cursors"))
+    open(os.path.join(dst, MARK), "w").write(f"cursors {accent} {flavour}\n")
+    table = cursors.cursors(pal[accent], pal["red"], pal["crust"])
+
+    def render(job):
+        body, size = job
+        svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 32 32">'
+               f'<defs>{cursors.shadow(size, pal["crust"])}</defs><g filter="url(#sh)">{body}</g></svg>')
+        png = subprocess.run(["rsvg-convert", "-w", str(size), "-h", str(size)], input=svg.encode(),
+                             capture_output=True, check=True).stdout
+        return Image.open(io.BytesIO(png)).convert("RGBA")
+
+    jobs = [(fname, i, size, body) for fname, (_, frames) in table.items()
+            for i, body in enumerate(frames) for size in cursors.SIZES]
+    with ThreadPoolExecutor(os.cpu_count() or 4) as ex:
+        ims = list(ex.map(render, [(b, sz) for _, _, sz, b in jobs]))
+    by_file = {}
+    for (fname, i, size, _), im in zip(jobs, ims):
+        (hx, hy), frames = table[fname]
+        delay = cursors.FRAME_MS if len(frames) > 1 else 0
+        hot = lambda v: min(size - 1, round(v * size / 32))
+        by_file.setdefault(fname, []).append((size, hot(hx), hot(hy), delay, im))
+    for fname, images in by_file.items():
+        open(os.path.join(dst, "cursors", fname), "wb").write(xcursor(images))
+    n_links = 0
+    for target, names in cursors.LINKS.items():
+        for n in names.split():
+            if n not in table and not os.path.lexists(os.path.join(dst, "cursors", n)):
+                os.symlink(target, os.path.join(dst, "cursors", n))
+                n_links += 1
+    fl = FLAVOUR_TITLES[flavour]
+    disp = f"{DISPLAY} {title} Cursors" if flavour == "mocha" else f"{DISPLAY} {fl} {title} Cursors"
+    open(os.path.join(dst, "index.theme"), "w").write(
+        f"[Icon Theme]\nName={disp}\nComment=Cocoa cursors in Catppuccin {fl} {title} ({pal[accent]})\n"
+        f"Inherits=breeze_cursors\n")
+    log(f"{name}: {len(by_file)} cursors x {len(cursors.SIZES)} sizes, {n_links} name links")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("step", choices=["base", "variants", "all"])
@@ -1088,6 +1155,7 @@ def main():
                     help=f"comma list or 'all' (choices: {', '.join(MOCHA)})")
     ap.add_argument("--flavours", default="mocha",
                     help=f"comma list or 'all' (choices: {', '.join(PALETTES)}; default mocha)")
+    ap.add_argument("--no-cursors", action="store_true", help="skip the cursor themes")
     a = ap.parse_args()
     accents = list(MOCHA) if a.accents == "all" else [x.strip().lower() for x in a.accents.split(",")]
     flavours = list(PALETTES) if a.flavours == "all" else [x.strip().lower() for x in a.flavours.split(",")]
@@ -1106,6 +1174,8 @@ def main():
                 build_flavour_base(fl)
             for x in accents:
                 build_variant(x, fl)
+                if not a.no_cursors:
+                    build_cursors(x, fl)
 
 
 if __name__ == "__main__":

@@ -2,7 +2,8 @@
 # Pack the built themes (./build) into release archives in ./dist.
 #   tools/package.sh [VERSION]      VERSION defaults to `git describe`
 # One archive per theme, each holding that theme plus the bases it links into
-# (Cocoa-Base, and Cocoa-<Flavour>-Base for Macchiato/Frappe/Latte), one archive with
+# (Cocoa-Base, and Cocoa-<Flavour>-Base for Macchiato/Frappe/Latte) and its
+# cursor theme (Cocoa-Mauve-Cursors, ...) when built, one archive with
 # everything built, and SHA256SUMS.
 # Extract any of them straight into ~/.local/share/icons.
 set -euo pipefail
@@ -29,10 +30,10 @@ pack() {  # pack OUT.tar.xz DIR...
 }
 
 rm -rf "$dist"; mkdir -p "$dist"
-themes=() bases=()
+themes=() bases=() cursors=()
 for d in "$build/$prefix"-*/; do
   n=$(basename "$d")
-  case "$n" in *-Base) [ "$n" = "$prefix-Base" ] || bases+=("$n") ;; *) themes+=("$n") ;; esac
+  case "$n" in *-Base) [ "$n" = "$prefix-Base" ] || bases+=("$n") ;; *-Cursors) cursors+=("$n") ;; *) themes+=("$n") ;; esac
 done
 [ ${#themes[@]} -gt 0 ] || { echo "no accent themes built"; exit 1; }
 
@@ -45,7 +46,8 @@ deps() {  # bases a theme links into: Cocoa-Base, plus Cocoa-<Flavour>-Base for 
 echo "packing $prefix $version into dist/"
 for n in "${themes[@]}"; do
   mapfile -t need < <(deps "$n")
+  [ -d "$build/$n-Cursors" ] && need+=("$n-Cursors")
   pack "$n-$version.tar.xz" "${need[@]}" "$n"
 done
-pack "$prefix-All-$version.tar.xz" "$prefix-Base" "${bases[@]}" "${themes[@]}"
+pack "$prefix-All-$version.tar.xz" "$prefix-Base" "${bases[@]}" "${themes[@]}" ${cursors[@]+"${cursors[@]}"}
 (cd "$dist" && sha256sum -- *.tar.xz > SHA256SUMS)
