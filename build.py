@@ -781,6 +781,11 @@ def build_base(src):
         if os.path.islink(p):
             os.remove(p)
         put(dst, f"actions/symbolic/{name}-symbolic.svg", svg_symbolic(g), rep)
+    # action names upstream lacks (KDE apps fell back to Papirus/breeze)
+    for name, g in glyphs.NEW_ACTIONS.items():
+        for sz in (16, 22, 24):
+            put(dst, f"actions/{sz}/{name}.svg", svg_colorscheme(g, sz), rep)
+        put(dst, f"actions/symbolic/{name}-symbolic.svg", svg_symbolic(g), rep)
     # emblems in the theme's own disc style
     for name, g in glyphs.EMBLEM_STYLE.items():
         for s in real_size_dirs(dst, "emblems"):

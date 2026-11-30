@@ -85,6 +85,12 @@ Requirements: Python 3.12+, Pillow, `rsvg-convert` (librsvg).
   Cachy-Update use the accent. Kickoff's power and session buttons are plain
   glyphs. The 24px panel icons cover 24–47px requests, so fractional scaling
   never falls back to grey full-colour icons.
+- **Toolbars.** About 20 toolbar and menu icons that KDE apps ask for but the
+  upstream theme lacked are drawn in the accent glyph style (show/hide
+  password, pin, overflow menu, Git commit/diff, Okular's page layouts and
+  colour inversion, collapse/expand all, the sleep-block toggle, ...), and
+  about 30 more names point at existing icons, so Dolphin, Kate and Okular no
+  longer mix in grey Papirus icons.
 - **Missing names filled in.** About 30 standard freedesktop symbolic icons were
   missing and are added. 200+ aliases let apps, System Settings pages and
   Plasma widgets find an icon under the name they ask for (`org.kde.dolphin`,

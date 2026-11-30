@@ -993,6 +993,78 @@ REPLACE_ACTIONS = {
 }
 
 # emblem in the theme's own 16px emblem style (dark disc + white glyph)
+# Toolbar/menu action names KDE apps ask for that upstream lacks (they fell back
+# to Papirus/breeze). Written to actions/16, 22, 24 and actions/symbolic, only
+# where no icon of that name exists. Near-equivalents are aliases in aliases.tsv.
+def _slash(w=1.3, x0=2.0, y0=2.0, x1=14.0, y1=14.0):
+    a = atan2(y1 - y0, x1 - x0); nx, ny = -sin(a) * w / 2, cos(a) * w / 2
+    return poly((x0 + nx, y0 + ny), (x1 + nx, y1 + ny), (x1 - nx, y1 - ny), (x0 - nx, y0 - ny))
+
+
+def _eye():
+    return "M0.8,8C3.2,3.4 12.8,3.4 15.2,8C12.8,12.6 3.2,12.6 0.8,8Z" + circle(8, 8, 2.9) + circle(8, 8, 1.4)
+
+
+def _pin():
+    return poly((5.0, 1.4), (11.0, 1.4), (11.0, 3.0), (10.0, 3.0), (10.5, 7.6), (12.4, 9.6), (8.7, 9.6),
+                (8.7, 14.6), (7.3, 14.6), (7.3, 9.6), (3.6, 9.6), (5.5, 7.6), (6.0, 3.0), (5.0, 3.0))
+
+
+def _moon():
+    return "M9.6,1.6A6.6,6.6 0 1 0 14.6,10.6A5.2,5.2 0 0 1 9.6,1.6Z"
+
+
+def _chevrons(ys, up):
+    g = []
+    for y in ys:
+        a, b = (y + 2.6, y - 2.4) if up else (y - 2.6, y + 2.4)
+        g += [(cap(3.2, a, 8, b, 1.8), False), (cap(8, b, 12.8, a, 1.8), False)]
+    return g
+
+
+def _arrow_h(y, right):
+    x0, x1 = (1.6, 11.0) if right else (5.0, 14.4)
+    tip = 14.6 if right else 1.4
+    back = 10.4 if right else 5.6
+    return [(rect(x0, y - 0.7, x1 - x0, 1.4, 0.4), False),
+            (poly((back, y - 3.0), (tip, y), (back, y + 3.0)), False)]
+
+
+NEW_ACTIONS = {
+    "password-show-on": [(_eye(), True)],
+    "password-show-off": [(_eye() + _slash(), True)],
+    "pin": [(_pin(), False)],
+    "unpin": [(_pin() + _slash(1.2, 1.6, 1.6, 14.4, 14.4), True)],
+    "overflow-menu": [(circle(8, 2.9, 1.6), False), (circle(8, 8, 1.6), False), (circle(8, 13.1, 1.6), False)],
+    "vcs-commit": [(ring(8, 8, 3.6, 2.2), True), (rect(0.6, 7.3, 4.0, 1.4, 0.5), False),
+                   (rect(11.4, 7.3, 4.0, 1.4, 0.5), False)],
+    "vcs-diff": [(rect(7.3, 1.4, 1.4, 6.4, 0.4), False), (rect(4.8, 3.9, 6.4, 1.4, 0.4), False),
+                 (rect(4.8, 11.4, 6.4, 1.4, 0.4), False)],
+    "swap-panels": _arrow_h(4.6, True) + _arrow_h(11.4, False),
+    "collapse": _chevrons([8], True),
+    "expand": _chevrons([8], False),
+    "collapse-all": _chevrons([5.2, 10.8], True),
+    "expand-all": _chevrons([5.2, 10.8], False),
+    "view-pages-single": [(rring(3.6, 1.4, 8.8, 13.2, 1.0, 1.3), True)],
+    "view-pages-facing": [(rring(0.8, 2.4, 6.8, 11.2, 0.9, 1.2), True), (rring(8.4, 2.4, 6.8, 11.2, 0.9, 1.2), True)],
+    "view-pages-facing-first-centered": [(rring(4.6, 1.4, 6.8, 5.6, 0.8, 1.2), True),
+                                         (rring(0.8, 8.4, 6.8, 6.2, 0.8, 1.2), True),
+                                         (rring(8.4, 8.4, 6.8, 6.2, 0.8, 1.2), True)],
+    "view-pages-continuous": [(rect(3.6, 0.6, 8.8, 1.4, 0.5), False), (rring(3.6, 3.4, 8.8, 9.2, 1.0, 1.3), True),
+                              (rect(3.6, 14.0, 8.8, 1.4, 0.5), False)],
+    "trim-margins": [(rect(3.6, 0.8, 1.5, 11.6, 0.4), False), (rect(3.6, 10.9, 11.6, 1.5, 0.4), False),
+                     (rect(0.8, 3.6, 11.6, 1.5, 0.4), False), (rect(10.9, 3.6, 1.5, 11.6, 0.4), False)],
+    "view-pages-overview": [(rect(1.4, 1.4, 5.8, 5.8, 1.0), False), (rect(8.8, 1.4, 5.8, 5.8, 1.0), False),
+                            (rect(1.4, 8.8, 5.8, 5.8, 1.0), False), (rect(8.8, 8.8, 5.8, 5.8, 1.0), False)],
+    "color-mode-invert-text": [(ring(8, 8, 7, 5.6), True), ("M8,3.6A4.4,4.4 0 0 1 8,12.4Z", False)],
+    "system-suspend-uninhibited": [(_moon(), False)],
+    "system-suspend-inhibited": [(_moon() + _slash(1.2, 1.4, 1.4, 14.6, 14.6), True)],
+    "keyboard-layout": [(rect(0.8, 3.4, 14.4, 9.2, 1.4) + "".join(rect(2.6 + i * 2.3, 5.2, 1.4, 1.4, 0.3)
+                         for i in range(5)) + "".join(rect(3.75 + i * 2.3, 7.4, 1.4, 1.4, 0.3)
+                         for i in range(4)) + rect(4.6, 9.6, 6.8, 1.3, 0.4), True)],
+    "draw-arrow": [(cap(2.6, 13.4, 11.2, 4.8, 1.6), False), (poly((14.4, 1.6), (13.0, 8.0), (8.0, 3.0)), False)],
+}
+
 EMBLEM_STYLE = {"emblem-synchronized": sync_arrows(8, 8, 5.0, 3.6)}
 
 # 64px device tiles restyled on purpose (upstream: loud full-colour squares).

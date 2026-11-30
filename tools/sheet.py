@@ -5,6 +5,7 @@
   tools/sheet.py devices places folders   several groups, one sheet each
   tools/sheet.py files --size 16          file-type icons at 16px
   tools/sheet.py tray                     panel/tray icons
+  tools/sheet.py actions                  common toolbar icons (actions/22, drawn at 44px)
   tools/sheet.py --names list.txt         icon names from a file (searched in all groups)
   tools/sheet.py all                      every group
 
@@ -28,11 +29,28 @@ GROUPS = {
     "folders": ("places/64", 64, "folders"),
     "files":   ("mimetypes/64", 64, "pages"),
     "tray":    ("panel/24", 32, None),
+    "actions": ("actions/22", 44, "toolbar"),
 }
 FOLDER_KINDS = ["folder"] + [f"folder-{c}" for c in build.FOLDER_COLOURS]
 PLACES = ["user-home", "user-desktop", "folder-documents", "folder-download", "folder-music",
           "folder-pictures", "folder-videos", "folder-templates", "folder-publicshare", "folder-remote",
           "folder-cloud", "network-workgroup", "user-trash", "user-trash-full", "bookmarks"]
+# icons KDE apps (Dolphin, Kate, Okular, Gwenview, ...) put in toolbars and menus
+TOOLBAR = """go-previous go-next go-up go-down go-home go-first go-last go-jump view-refresh process-stop
+view-list-icons view-list-details view-list-tree view-split-left-right view-split-top-bottom view-preview
+view-sidetree view-sidebar view-filter view-sort view-fullscreen view-restore view-hidden
+edit-find edit-find-replace edit-copy edit-cut edit-paste edit-undo edit-redo edit-delete edit-clear
+edit-select-all edit-rename document-new document-open document-open-recent document-save document-save-as
+document-close document-print document-print-preview document-properties document-edit document-export
+document-import document-share document-revert folder-new tab-new tab-close window-new window-close
+list-add list-remove application-menu configure settings-configure help-contents help-about
+zoom-in zoom-out zoom-original zoom-fit-best zoom-fit-width object-rotate-left object-rotate-right
+object-flip-horizontal object-flip-vertical format-text-bold format-text-italic format-text-underline
+format-justify-left format-justify-center format-justify-right format-indent-more format-list-unordered
+bookmark-new bookmarks-organize media-playback-start media-playback-pause media-skip-forward
+media-skip-backward mail-send mail-reply-sender mail-forward im-user system-search utilities-terminal
+dialog-ok dialog-cancel dialog-close password-show-on password-show-off draw-freehand draw-text
+insert-image insert-link insert-table crop transform-move selection-mode-symbolic""".split()
 
 
 def font(size):
@@ -56,6 +74,8 @@ def names_for(theme, group):
         return [n for n in FOLDER_KINDS if os.path.exists(os.path.join(d, n + ".svg"))]
     if kind == "places":
         return [n for n in PLACES if os.path.exists(os.path.join(d, n + ".svg"))]
+    if kind == "toolbar":
+        return [n for n in TOOLBAR if os.path.exists(os.path.join(d, n + ".svg"))]
     names = sorted(os.path.basename(p)[:-4] for p in glob.glob(os.path.join(d, "*.svg")))
     if kind == "tile":
         def tile(n):

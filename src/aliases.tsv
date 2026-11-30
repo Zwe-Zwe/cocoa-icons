@@ -299,3 +299,33 @@ io.ente.auth	enteauth
 
 # Bookmarks (Dolphin/Places): the accent favourites folder, not upstream's blue one
 !!places/64/bookmarks.svg	folder-favorites.svg
+
+# --- toolbar/menu actions KDE apps ask for (fell back to Papirus/breeze)
+view-sort	view-sort-ascending
+view-sort-ascending-name	view-sort-ascending
+view-sort-descending-name	view-sort-descending
+trim-to-selection	trim-margins
+view_fit_to_page	zoom-fit-page
+data-error	dialog-error
+data-information	dialog-information
+data-warning	dialog-warning
+data-success	dialog-ok
+favorite	starred
+draw-highlight	draw-brush
+tool-text	draw-text
+edit-move	transform-move
+edit-select-text	edit-select
+edit-reset	edit-undo
+edit-copy-path	edit-copy
+folder-open-recent	document-open-recent
+media-playlist-repeat-song	media-playlist-repeat
+sidebar-collapse-left	view-left-close
+sidebar-collapse-right	view-right-close
+sidebar-expand-right	view-right-new
+sidebar-expand-left	view-sidetree
+sidebar-show	view-sidetree
+view-visible	password-show-on
+window-pin	pin
+window-unpin	unpin
+color-mode-invert-image	color-mode-invert-text
+color-mode-black-white	color-mode-invert-text

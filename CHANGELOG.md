@@ -19,6 +19,9 @@ colour schemes.
   DeckCraft, GridCraft, PdfCraft, WordCraft) and Mailcraft.
 - ~45 aliases for alternative app IDs (Flatpak and KDE names such as
   `org.kde.kate`, `com.usebottles.bottles`, `io.mpv.Mpv`, `dev.vencord.Vesktop`).
+- Toolbar icons: ~20 new action glyphs and ~30 aliases for names KDE apps ask
+  for that fell back to Papirus (password eye, pin, overflow menu, Git
+  commit/diff, Okular page layouts, collapse/expand all, sleep block, ...).
 - `tools/audit.py` lists installed apps that don't have a Cocoa tile yet;
   `tools/sheet.py` renders review sheets, attached to every CI run.
 - Every tile glyph is measured and scaled to the same visual size, so small
