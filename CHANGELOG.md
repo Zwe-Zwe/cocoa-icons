@@ -26,6 +26,11 @@ colour schemes.
   `tools/sheet.py` renders review sheets, attached to every CI run.
 - Every tile glyph is measured and scaled to the same visual size, so small
   glyphs (Obsidian, foot, KRDC, Deluge) no longer look shrunken.
+- Plasma: tricolour app icons (Chrome, Slack, OnlyOffice, CMake, Viber, Waydroid)
+  no longer show on a black square, and keep all their colours; the compiz, Qt,
+  scanner, Mumble, CrossOver and Vim glyphs no longer draw blank or oversized.
+  `tools/qtcheck.py` draws every icon with Qt and librsvg and flags any
+  difference; CI runs it on every push.
 - The Claude desktop app tile now uses the app's real logo (Simple Icons mark)
   instead of a generic starburst.
 - CachyOS: the Hello and Cachy-Update app icons are now CachyOS's original
@@ -72,7 +77,8 @@ colour schemes.
   shows a page for Home or the old blue monitor for Desktop (stray copies of those
   names in the file-type and app folders won the lookup).
 - Panels: apps with a Cocoa tile now show the full tile at 22 px too (the size
-  panels ask for at common scales) instead of a bare glyph; 16 px keeps the glyph.
+  panels ask for at common scales) instead of a bare glyph; every other icon,
+  such as the System Settings sidebar, keeps its 22 px Cocoa glyph.
 - Fixed upstream links that let GTK show a plain folder for Dolphin's app icon.
 - GTK theme per flavour and accent (`Cocoa-Mauve-GTK`, …): GTK 3 apps get Mantle
   header bars, flat buttons, 3 px corners, accent controls and the scheme's

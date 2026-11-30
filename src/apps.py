@@ -665,4 +665,22 @@ def icons(c, night):
     I["yazi"] = (f'<circle cx="32" cy="32" r="26" fill="{c["peach"]}"/>'
         f'<path d="M18,40Q18,30 28,30Q26,22 33,19Q41,17 42,25L48,27L42,30Q47,34 46,42Q44,49 32,49Q18,49 18,40Z" fill="{c["yellow"]}"/>'
         f'<circle cx="37" cy="24" r="1.6" fill="{N["crust"]}"/>')
-    return {k: f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 64 64" id="cocoa-app">{v}</svg>' for k, v in I.items()}
+    return {k: f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 64 64" id="cocoa-app">{defs_first(v)}</svg>' for k, v in I.items()}
+
+
+def defs_first(body):
+    """Turn every <clipPath> into a <mask> in one leading <defs>. Qt's SVG renderer
+    (Plasma) has no clipPath support: it drew a clipPath outside <defs> as a black
+    shape and ignored clip-path="..." altogether, so tricolour logos came out one
+    colour. It does support masks (Qt 6.7+), and librsvg draws both the same."""
+    rx = re.compile(r'<clipPath id="([^"]+)"[^>]*>(.*?)</clipPath>', re.S)
+    masks = []
+    for cid, inner in rx.findall(body):
+        inner = re.sub(r'\s(?:fill|style)="[^"]*"', "", inner)
+        masks.append(f'<mask id="{cid}" maskUnits="userSpaceOnUse" x="-64" y="-64" '
+                     f'width="192" height="192"><g fill="#fff">{inner}</g></mask>')
+    if not masks:
+        return body
+    body = rx.sub("", body)
+    body = re.sub(r'clip-path="url\(#([^)]+)\)"', r'mask="url(#\1)"', body)
+    return "<defs>" + "".join(masks) + "</defs>" + body

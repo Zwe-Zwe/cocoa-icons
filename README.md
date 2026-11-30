@@ -214,6 +214,7 @@ upstream/adwaita-gtk3/   vendored GTK 3 Adwaita stylesheet (LGPL-2.1-or-later), 
 extras/color-schemes/    matching KDE colour schemes (56)
 tools/audit.py           lists installed apps by style (original, tile, missing)
 tools/sheet.py           renders review sheets (apps, devices, folders, ...) into docs/sheets
+tools/qtcheck.py         draws every icon with Qt (Plasma) and librsvg (GTK) and flags differences
 tools/color-schemes.py   writes extras/color-schemes
 tools/preview.py         renders docs/preview.png from ./build
 tools/package.sh         packs ./build into release archives in ./dist

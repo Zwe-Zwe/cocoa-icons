@@ -498,15 +498,69 @@ def desktop_folder(dst):
     open(out, "w", encoding="utf-8").write(s)
 
 
-# apps/22 used to link to apps/16, where tile apps are only their glyph; panels at
-# common scales ask for 22 px, so a tile app showed a bare glyph beside full icons.
-# 22 now links to 64 like 24 does; 16 (small menus and lists) keeps the glyph.
-def apps_22_from_64(dst):
-    for name in ("22", "22@2x"):
+# 22 px is what the panel and System Settings' sidebar ask for at common scales.
+# apps/22 linked to apps/16 (Cocoa's small glyphs), so a tile app showed a bare
+# glyph in the panel beside full icons. Linking all of apps/22 to apps/64 fixed
+# that but swapped every settings and category icon for its big full-colour
+# drawing. So apps/22 is its own folder: tile apps (src/tile_apps.txt and
+# src/glyphs.py, with their aliases) link to their 64 px tile, everything else
+# keeps its 16 px glyph.
+def apps_22(dst):
+    import glyphs
+    tiles = set(glyphs.APP)
+    for line in open(os.path.join(ROOT, "src", "tile_apps.txt"), encoding="utf-8"):
+        if line.strip() and not line.startswith("#"):
+            tiles.add(line.split("\t")[0].strip())
+    d16, d64 = os.path.join(dst, "apps", "16"), os.path.join(dst, "apps", "64")
+    d22 = os.path.join(dst, "apps", "22")
+    if os.path.islink(d22) or os.path.isfile(d22):
+        os.remove(d22)
+    elif os.path.isdir(d22):
+        shutil.rmtree(d22)
+    os.mkdir(d22)
+    n_tile = 0
+    for e in os.scandir(d16):
+        if not e.name.endswith(".svg"):
+            continue
+        real = os.path.basename(os.path.realpath(e.path))[:-4]
+        if (e.name[:-4] in tiles or real in tiles) and os.path.exists(os.path.join(d64, e.name)):
+            os.symlink(f"../64/{e.name}", os.path.join(d22, e.name)); n_tile += 1
+        else:
+            os.symlink(f"../16/{e.name}", os.path.join(d22, e.name))
+    for name in ("22@2x",):
         p = os.path.join(dst, "apps", name)
-        if os.path.islink(p):
-            os.remove(p)
-            os.symlink("64", p)
+        if os.path.lexists(p):
+            os.remove(p) if os.path.islink(p) else shutil.rmtree(p)
+        os.symlink("22", p)
+    log(f"apps/22: {n_tile} tile apps use their 64 px tile, the rest the 16 px glyph")
+
+
+# A few upstream glyphs (compiz, qt, scanner, mumble, crossover, vim) reference
+# Inkscape clip paths or filters that Qt and librsvg read differently: Plasma
+# drew them blank or oversized, GTK drew others blank. Small and symbolic glyphs
+# are flat one-colour shapes, so dropping those references draws them the same
+# everywhere. tools/qtcheck.py compares the two renderers over a whole build.
+QT_UNSAFE = [re.compile(r'\s*clip-path="url\(#clipPath-[^)]*\)"'),
+             re.compile(r'filter:url\(#[^)]*\);?')]
+
+
+def qt_safe(dst):
+    n = 0
+    for d in glob.glob(os.path.join(dst, "*", "*")):
+        if os.path.islink(d) or os.path.basename(d).split("@")[0] not in ("16", "22", "24", "symbolic"):
+            continue
+        for f in os.scandir(d):
+            if f.is_symlink() or not f.name.endswith(".svg"):
+                continue
+            s = open(f.path, encoding="utf-8", errors="surrogateescape").read()
+            t = s
+            for rx in QT_UNSAFE:
+                t = rx.sub("", t)
+            if t != s:
+                with open(f.path, "w", encoding="utf-8", errors="surrogateescape") as o:
+                    o.write(t)
+                n += 1
+    log(f"qt-safe: {n} small glyphs had clip or filter references removed")
 
 
 def drop_app_shadows(dst):
@@ -940,10 +994,11 @@ def build_base(src):
     build_mime_pages(dst, rep)
     drop_app_shadows(dst)
     desktop_folder(dst)
-    apps_22_from_64(dst)
     build_app_icons(dst, "mocha", rep)
     normalise_sizes(dst)
     pin_classes(dst)
+    apps_22(dst)
+    qt_safe(dst)
 
     # index.theme
     head, secs = read_index(os.path.join(dst, "index.theme"))
