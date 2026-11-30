@@ -102,10 +102,10 @@ Requirements: Python 3.12+, Pillow, `rsvg-convert` (librsvg).
   Latte accents and a slightly darker folder body so folders stand out on a
   light desktop.
 - **Cursors.** Each accent gets a cursor theme (`Cocoa-Mauve-Cursors`, …):
-  a tailless curved arrow head in solid accent with a soft shadow. Links add a
-  dot behind the tip, help/copy/alias/context menu add a small badge with a
-  clean gap, wait and progress spin, and not-allowed is Red. Sizes 24–96 px,
-  including 37 px for 1.55 scaling.
+  the [Catppuccin cursors](https://github.com/catppuccin/cursors) (based on
+  Volantes Cursors, GPL-2.0) recoloured to that accent and flavour. 46
+  cursors and 74 alternative names, as SVG cursors (sharp at any scale in
+  Plasma 6) and Xcursor files at 24–96 px, including 37 px for 1.55 scaling.
 - **Fallbacks.** Missing icons come from Papirus-Dark, then breeze-dark, then
   hicolor.
 
@@ -133,13 +133,13 @@ Settings, Plasma pop-ups) don't, so it is off.
 build.py                 builder: upstream snapshot -> build/Cocoa-{Base,Pink,...,Latte-Base,...}
 install.sh               copy built themes into ~/.local/share/icons
 src/glyphs.py            hand-drawn glyphs (apps, symbolic, device tiles)
-src/cursors.py           the cursor set; build.py writes the Xcursor themes
 src/aliases.tsv          name -> existing icon aliases
 src/mime_icons.txt       file-type icon names that get the Cocoa page
 src/tile_apps.txt        apps whose upstream glyph gets the tile treatment
 src/squircle-template.svg  the 64px tile
 src/color-scheme-template.colors  KDE colour scheme template (Mocha)
 upstream/                vendored upstream theme snapshot (see upstream/README.md)
+upstream/catppuccin-cursors/  vendored Catppuccin cursors (GPL-2.0), recoloured per accent
 extras/color-schemes/    matching KDE colour schemes (56)
 tools/audit.py           lists installed apps without a Cocoa tile
 tools/sheet.py           renders review sheets (apps, devices, folders, ...) into docs/sheets
@@ -173,5 +173,7 @@ files. It only ever deletes folders that carry its `.icon-theme-build` marker.
 ## License
 
 GPL-3.0, inherited from Suru++ and the themes it builds on; see
-[LICENSE](LICENSE) and [CREDITS.md](CREDITS.md). Catppuccin colours are from
+[LICENSE](LICENSE) and [CREDITS.md](CREDITS.md). The cursor themes are the
+Catppuccin cursors and stay under their own GPL-2.0 licence
+(`upstream/catppuccin-cursors/LICENSE`, copied into every cursor theme). Catppuccin colours are from
 the MIT-licensed [Catppuccin palette](https://github.com/catppuccin/palette).

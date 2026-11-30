@@ -26,6 +26,15 @@ whose own credits (from its `index.theme`) are:
   schemes ([catppuccin/kde](https://github.com/catppuccin/kde), MIT); the
   selection colours differ.
 
+## Cursors (`upstream/catppuccin-cursors/`)
+
+The cursor themes are the [Catppuccin cursors](https://github.com/catppuccin/cursors),
+recoloured per accent and flavour by `build.py`. They are based on
+**Volantes Cursors** by Alexey Varfolomeev and licensed **GPL-2.0**; they stay
+a separate component under that licence (`upstream/catppuccin-cursors/LICENSE`,
+copied into every built cursor theme). Authors: see
+`upstream/catppuccin-cursors/AUTHORS`.
+
 This project is not affiliated with or endorsed by the Catppuccin organisation.
 
 ## New in this project

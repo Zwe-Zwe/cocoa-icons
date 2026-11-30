@@ -3,7 +3,8 @@
 
   ./build.py all                     Base + the default accents (pink, mauve, peach, blue)
   ./build.py base [--source DIR]     only the hidden Base theme
-  ./build.py variants [--accents pink,mauve | all]   (each accent also gets Cocoa-<Accent>-Cursors)
+  ./build.py variants [--accents pink,mauve | all]   (each accent also gets Cocoa-<Accent>-Cursors,
+                                     the Catppuccin cursors recoloured)
 
 Base: the upstream theme (upstream/Catppuccin-Mocha.tar.xz, or --source DIR),
 with the oomox highlight blue mapped to Catppuccin Blue, plus the glyphs in
@@ -21,7 +22,6 @@ OUT = os.path.join(ROOT, "build")                       # generated themes (git-
 UPSTREAM_TARBALL = os.path.join(ROOT, "upstream", "Catppuccin-Mocha.tar.xz")
 sys.path.insert(0, os.path.join(ROOT, "src"))
 import glyphs  # noqa: E402
-import cursors  # noqa: E402
 
 # Theme naming: change these two lines to rename the theme.
 PREFIX = "Cocoa"      # folder names: PREFIX-Base, PREFIX-Mauve, ...
@@ -1099,52 +1099,85 @@ def xcursor(images):
     return head + toc + body
 
 
+CURSOR_SRC = os.path.join(ROOT, "upstream", "catppuccin-cursors")
+CURSOR_SIZES = [24, 30, 32, 36, 37, 42, 48, 54, 60, 72, 96]   # nominal; 37 = 24 at 1.55 scale
+
+
 def build_cursors(accent, flavour="mocha"):
-    """Cocoa-<Accent>-Cursors: Xcursor theme from src/cursors.py in this accent."""
-    import io, subprocess
+    """Cocoa-<Accent>-Cursors: the Catppuccin cursors (upstream/catppuccin-cursors,
+    GPL-2.0) recoloured to this accent and flavour, as SVG cursors (Plasma 6) and
+    Xcursor files. Mauve -> accent, Mocha Base (outline) -> the flavour's Base."""
+    import io, json, subprocess
     from concurrent.futures import ThreadPoolExecutor
     from PIL import Image
     pal = PALETTES[flavour]
+    swap = {"#cba6f7": pal[accent], "#1e1e2e": pal["base"]}
+    rx = re.compile("|".join(swap), re.I)
+    recolour = lambda t: rx.sub(lambda m: swap[m.group(0).lower()], t)
     title = accent.capitalize()
     name = theme_name(title, flavour) + "-Cursors"
     dst = os.path.join(OUT, name)
     safe_rmtree(dst)
     os.makedirs(os.path.join(dst, "cursors"))
     open(os.path.join(dst, MARK), "w").write(f"cursors {accent} {flavour}\n")
-    table = cursors.cursors(pal[accent], pal["red"], pal["crust"])
+    src = os.path.join(CURSOR_SRC, "cursors_scalable")
+    sdst = os.path.join(dst, "cursors_scalable")
+    os.makedirs(sdst)
+
+    # SVG cursors, recoloured; alias links copied as they are
+    real, links = [], []
+    for n in sorted(os.listdir(src)):
+        p = os.path.join(src, n)
+        if os.path.islink(p):
+            os.symlink(os.readlink(p), os.path.join(sdst, n))
+            links.append((n, os.readlink(p)))
+            continue
+        os.makedirs(os.path.join(sdst, n))
+        for f in os.listdir(p):
+            t = open(os.path.join(p, f), encoding="utf-8").read()
+            open(os.path.join(sdst, n, f), "w", encoding="utf-8").write(recolour(t) if f.endswith(".svg") else t)
+        real.append(n)
+
+    # Xcursor files rendered from the same SVGs: image = nominal * 4/3 (the SVGs
+    # are 32 units for nominal 24), hotspots are in SVG units
+    jobs = []
+    for n in real:
+        meta = json.load(open(os.path.join(sdst, n, "metadata.json")))
+        for fr in meta:
+            for size in CURSOR_SIZES:
+                jobs.append((n, fr, size))
 
     def render(job):
-        body, size = job
-        svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 32 32">'
-               f'<defs>{cursors.shadow(size, pal["crust"])}</defs><g filter="url(#sh)">{body}</g></svg>')
-        png = subprocess.run(["rsvg-convert", "-w", str(size), "-h", str(size)], input=svg.encode(),
+        n, fr, size = job
+        px = round(size * 4 / 3)
+        png = subprocess.run(["rsvg-convert", "-w", str(px), "-h", str(px), os.path.join(sdst, n, fr["filename"])],
                              capture_output=True, check=True).stdout
         return Image.open(io.BytesIO(png)).convert("RGBA")
 
-    jobs = [(fname, i, size, body) for fname, (_, frames) in table.items()
-            for i, body in enumerate(frames) for size in cursors.SIZES]
     with ThreadPoolExecutor(os.cpu_count() or 4) as ex:
-        ims = list(ex.map(render, [(b, sz) for _, _, sz, b in jobs]))
-    by_file = {}
-    for (fname, i, size, _), im in zip(jobs, ims):
-        (hx, hy), frames = table[fname]
-        delay = cursors.FRAME_MS if len(frames) > 1 else 0
-        hot = lambda v: min(size - 1, round(v * size / 32))
-        by_file.setdefault(fname, []).append((size, hot(hx), hot(hy), delay, im))
-    for fname, images in by_file.items():
-        open(os.path.join(dst, "cursors", fname), "wb").write(xcursor(images))
-    n_links = 0
-    for target, names in cursors.LINKS.items():
-        for n in names.split():
-            if n not in table and not os.path.lexists(os.path.join(dst, "cursors", n)):
-                os.symlink(target, os.path.join(dst, "cursors", n))
-                n_links += 1
+        ims = list(ex.map(render, jobs))
+    by = {}
+    for (n, fr, size), im in zip(jobs, ims):
+        k = im.width / 32
+        hot = lambda v: min(im.width - 1, int(v * k))   # truncate, like upstream's own build
+        by.setdefault(n, []).append((size, hot(fr["hotspot_x"]), hot(fr["hotspot_y"]), int(fr.get("delay", 0)), im))
+    for n, images in by.items():
+        open(os.path.join(dst, "cursors", n), "wb").write(xcursor(images))
+    for n, target in links:
+        os.symlink(target, os.path.join(dst, "cursors", n))
+    for line in open(os.path.join(CURSOR_SRC, "xcursor-links.tsv"), encoding="utf-8"):
+        n, target = line.rstrip("\n").split("\t")
+        if not os.path.lexists(os.path.join(dst, "cursors", n)):
+            os.symlink(target, os.path.join(dst, "cursors", n))
+    for f in ("LICENSE", "AUTHORS"):
+        shutil.copy(os.path.join(CURSOR_SRC, f), dst)
     fl = FLAVOUR_TITLES[flavour]
     disp = f"{DISPLAY} {title} Cursors" if flavour == "mocha" else f"{DISPLAY} {fl} {title} Cursors"
     open(os.path.join(dst, "index.theme"), "w").write(
-        f"[Icon Theme]\nName={disp}\nComment=Cocoa cursors in Catppuccin {fl} {title} ({pal[accent]})\n"
-        f"Inherits=breeze_cursors\n")
-    log(f"{name}: {len(by_file)} cursors x {len(cursors.SIZES)} sizes, {n_links} name links")
+        f"[Icon Theme]\nName={disp}\nComment=Catppuccin cursors (based on Volantes Cursors, GPL-2.0) in "
+        f"{fl} {title} ({pal[accent]})\nInherits=breeze_cursors\n")
+    n_links = len(os.listdir(os.path.join(dst, "cursors"))) - len(by)
+    log(f"{name}: {len(by)} cursors x {len(CURSOR_SIZES)} sizes, {n_links} name links")
 
 
 def main():

@@ -6,7 +6,7 @@
   tools/sheet.py files --size 16          file-type icons at 16px
   tools/sheet.py tray                     panel/tray icons
   tools/sheet.py actions                  common toolbar icons (actions/22, drawn at 44px)
-  tools/sheet.py cursors                  the Cocoa cursors (from src/cursors.py, in the theme's accent)
+  tools/sheet.py cursors                  the theme's cursors (from build/<theme>-Cursors)
   tools/sheet.py --names list.txt         icon names from a file (searched in all groups)
   tools/sheet.py all                      every group
 
@@ -20,7 +20,6 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.dont_write_bytecode = True
-sys.path.insert(0, os.path.join(ROOT, "src"))
 import build  # noqa: E402
 
 # group -> (folder in the theme, default size, filter on the resolved file)
@@ -129,21 +128,17 @@ def sheet(theme, title, items, size, out):
 
 
 def cursor_sheet(theme, size, out):
-    """every cursor file, first frame, rendered straight from src/cursors.py."""
-    import tempfile
-    import cursors
-    name = os.path.basename(theme)
-    fl = next((f for f, d in build.FLAVOUR_DIRS.items() if d and f"-{d}-" in name), "mocha")
-    acc = next((a for a in build.MOCHA if name.endswith("-" + a.capitalize())), "mauve")
-    pal = build.PALETTES[fl]
-    table = cursors.cursors(pal[acc], pal["red"], pal["crust"])
+    """every cursor of the built cursor theme (first frame of the SVG cursors)."""
+    d = os.path.join(theme + "-Cursors", "cursors_scalable")
+    if not os.path.isdir(d):
+        sys.exit(f"not built: {os.path.basename(theme)}-Cursors")
     items = []
-    tmp = tempfile.mkdtemp()
-    for n, (_, frames) in table.items():
-        p = os.path.join(tmp, n + ".svg")
-        open(p, "w").write(f'<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">'
-                           f'<defs>{cursors.SHADOW}</defs><g filter="url(#sh)">{frames[0]}</g></svg>')
-        items.append((p, n))
+    for n in sorted(os.listdir(d)):
+        p = os.path.join(d, n)
+        if os.path.islink(p):
+            continue
+        svgs = sorted(f for f in os.listdir(p) if f.endswith(".svg"))
+        items.append((os.path.join(p, svgs[0]), n))
     sheet(theme, "cursors", items, size, out)
 
 
