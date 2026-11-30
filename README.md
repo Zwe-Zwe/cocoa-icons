@@ -1,7 +1,8 @@
 # Cocoa
 
 An icon theme for KDE Plasma in the [Catppuccin](https://catppuccin.com)
-palette. Every app icon is a dark tile with an accent glyph, folders and file
+palette. Popular apps keep their own icon, redrawn flat in Catppuccin colours;
+every other app icon is a dark tile with an accent glyph. Folders and file
 types share the same style, the tray follows the accent, and the battery icon
 shows the real level. Comes in Mocha, Macchiato, Frappé and the light Latte,
 each with all 14 accents, plus a matching KDE colour scheme and cursor theme
@@ -59,7 +60,14 @@ Requirements: Python 3.12+, Pillow, `rsvg-convert` (librsvg).
 
 ## Features
 
-- **One app icon style.** 64px app icons (launcher, dock, Alt+Tab) are a
+- **Apps drawn on their originals.** Popular apps (kitty, Dolphin, Thunderbird,
+  Telegram, Spotify, Steam, Zed, Bitwarden, the KDE core apps, ...) keep their
+  original icon: its shape (a circle, a square, a shield, or no plate when the
+  original has none), its logo and its brand hue mapped to the nearest
+  Catppuccin colour, drawn flat on one 64-unit grid (`src/apps.py`). Logos come
+  from [Simple Icons](https://simpleicons.org) where it has the exact mark. They
+  keep their brand colours in every accent and follow each flavour.
+- **One tile style for the rest.** Other 64px app icons (launcher, dock, Alt+Tab) are a
   Catppuccin surface tile with an accent glyph: about 580 icon names in all, covering
   popular apps like VS Code, Discord, OBS, GIMP, Krita, Blender, VLC, Chrome,
   Obsidian, Signal, Steam and the KDE apps. About 85 glyphs are drawn for this
@@ -140,12 +148,14 @@ Settings, Plasma pop-ups) don't, so it is off.
 build.py                 builder: upstream snapshot -> build/Cocoa-{Base,Pink,...,Latte-Base,...}
 install.sh               copy built themes into ~/.local/share/icons
 src/glyphs.py            hand-drawn glyphs (apps, symbolic, device tiles)
+src/apps.py              app icons drawn on their originals
 src/aliases.tsv          name -> existing icon aliases
 src/mime_icons.txt       file-type icon names that get the Cocoa page
 src/tile_apps.txt        apps whose upstream glyph gets the tile treatment
 src/squircle-template.svg  the 64px tile
 src/color-scheme-template.colors  KDE colour scheme template (Mocha)
 upstream/                vendored upstream theme snapshot (see upstream/README.md)
+upstream/simple-icons/   vendored Simple Icons brand marks (CC0)
 upstream/catppuccin-cursors/  vendored Catppuccin cursors (GPL-2.0), recoloured per accent
 src/decoration.py        the Aurorae window decoration generator
 extras/color-schemes/    matching KDE colour schemes (56)

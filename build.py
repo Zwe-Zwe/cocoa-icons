@@ -296,6 +296,36 @@ def build_app_tiles(dst, rep):
         done += 1
     log(f"app tiles: {done} written, skipped (no one-colour glyph): {', '.join(skipped) or 'none'}")
 
+# ------------------------------------------------------------ app icons
+# Apps drawn on their own original icon (src/apps.py), per flavour. Brand Mauve and
+# Blue are nudged one step off the palette so the accent/highlight swaps of
+# build_variant leave them alone; the files then carry no accent and are shared
+# by every accent of the flavour.
+def build_app_icons(dst, flavour, rep=None):
+    import apps
+    d = os.path.join(dst, "apps", "64")
+    keep = {UPSTREAM_ACCENT.lower(): nudge(UPSTREAM_ACCENT), BASE_HIGHLIGHT.lower(): nudge(BASE_HIGHLIGHT)}
+    rx = re.compile("|".join(map(re.escape, keep)), re.I)
+    n = 0
+    for key, svg in apps.icons(PALETTES[flavour], PALETTES["mocha"]).items():
+        svg = rx.sub(lambda m: keep[m.group(0).lower()], svg)
+        main, *others = apps.NAMES[key]
+        p = os.path.join(d, f"{main}.svg")
+        if os.path.lexists(p):
+            os.remove(p)
+        open(p, "w", encoding="utf-8").write(svg)
+        n += 1
+        for a in others:
+            q = os.path.join(d, f"{a}.svg")
+            if os.path.lexists(q):
+                if os.path.realpath(q) == os.path.realpath(p):
+                    continue
+                os.remove(q)
+            os.symlink(f"{main}.svg", q)
+        if rep is not None:
+            rep["added"].append(f"apps/64/{main}.svg")
+    log(f"app icons: {n} drawn on their originals ({FLAVOUR_TITLES[flavour]})")
+
 # ------------------------------------------------------------ device tiles
 # 64px device icons (drives, USB, phones, printers, ...) and the Trash were loud
 # teal tiles upstream; they become Cocoa tiles with the device's own one-colour
@@ -835,6 +865,7 @@ def build_base(src):
     build_device_tiles(dst, rep)
     build_folder_colours(dst, rep)
     build_mime_pages(dst, rep)
+    build_app_icons(dst, "mocha", rep)
     normalise_sizes(dst)
     pin_classes(dst)
 
@@ -1006,6 +1037,7 @@ def build_flavour_base(flavour):
                     os.symlink(os.path.relpath(p, od), out)
                     n_ref += 1
         dn[:] = [d for d in dn if not os.path.islink(os.path.join(dp, d))]
+    build_app_icons(dst, flavour)
     head, secs = read_index(os.path.join(src, "index.theme"))
     main = next(x for x in secs if x[0] == "Icon Theme")[1]
     set_key(main, "Name", f"{DISPLAY} {FLAVOUR_TITLES[flavour]} Base")

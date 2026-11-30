@@ -35,6 +35,13 @@ a separate component under that licence (`upstream/catppuccin-cursors/LICENSE`,
 copied into every built cursor theme). Authors: see
 `upstream/catppuccin-cursors/AUTHORS`.
 
+## Brand marks (`upstream/simple-icons/`)
+
+Some app icons (Steam, Zed, Thunderbird, Telegram, Viber, Spotify, Bitwarden)
+are drawn on the one-colour marks from [Simple Icons](https://simpleicons.org),
+released under **CC0 1.0**. The logos remain trademarks of their owners and are
+used only to show which app an icon opens.
+
 This project is not affiliated with or endorsed by the Catppuccin organisation.
 
 ## New in this project
