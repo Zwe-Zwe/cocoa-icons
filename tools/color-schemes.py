@@ -8,7 +8,9 @@ scheme) with that accent, but the selection
 colour is a deep version of the accent (mixed into Mocha Base) instead of the
 accent itself, so accent-coloured icons stay visible on selected rows. The mix
 is chosen per accent to give the same text contrast as Mauve (45% mix), and
-at least 4:1, so bright accents and lighter flavours get a deeper selection.
+at least 4.5:1, so bright accents and lighter flavours get a deeper selection.
+The Plasma Style reads its selected-item colour from these files, so Plasma
+and apps select in the same colour.
 """
 import os, re, sys
 
@@ -19,7 +21,7 @@ import build  # noqa: E402
 
 OUT = os.path.join(ROOT, "extras", "color-schemes")
 MAUVE_MIX = 0.45
-MIN_CONTRAST = 4.0     # selected-row text, for the lighter flavours
+MIN_CONTRAST = 4.5     # selected-row text: WCAG AA for body text
 
 
 def rgb(h):

@@ -4,7 +4,8 @@
   ./build.py all                     Base + the default accents (pink, mauve, peach, blue)
   ./build.py base [--source DIR]     only the hidden Base theme
   ./build.py variants [--accents pink,mauve | all]   (each accent also gets Cocoa-<Accent>-Cursors,
-                                     the Catppuccin cursors recoloured)
+                                     the Catppuccin cursors recoloured, and Cocoa-<Accent>-Plasma,
+                                     the Plasma Style)
 
 Base: the upstream theme (upstream/Catppuccin-Mocha.tar.xz, or --source DIR),
 with the oomox highlight blue mapped to Catppuccin Blue, plus the glyphs in
@@ -1233,6 +1234,41 @@ def build_decoration(flavour="mocha"):
     log(f"{name}: Aurorae decoration")
 
 
+def build_plasma_style(accent, flavour="mocha"):
+    """Cocoa(-<Flavour>)-<Accent>-Plasma: the Plasma Style (src/plasmastyle.py), with the
+    matching colour scheme from extras/color-schemes as its `colors` file."""
+    import gzip, plasmastyle
+    pal = PALETTES[flavour]
+    name = theme_name(f"{accent.capitalize()}-Plasma", flavour)
+    dst = os.path.join(OUT, name)
+    safe_rmtree(dst)
+    os.makedirs(dst)
+    open(os.path.join(dst, MARK), "w").write(f"plasma-style {flavour} {accent}\n")
+    fl = FLAVOUR_TITLES[flavour]
+    disp = f"{DISPLAY} {accent.capitalize()}" if flavour == "mocha" else f"{DISPLAY} {fl} {accent.capitalize()}"
+    light = flavour == "latte"
+    scheme = os.path.join(ROOT, "extras", "color-schemes", f"{DISPLAY}{FLAVOUR_DIRS[flavour]}{accent.capitalize()}.colors")
+    sel = re.search(r"\[Colors:Selection\][^\[]*?BackgroundNormal=(\d+), (\d+), (\d+)", open(scheme).read())
+    selection = "#%02x%02x%02x" % tuple(int(v) for v in sel.groups())
+    for rel, text in plasmastyle.files(pal, accent, light, selection).items():
+        p = os.path.join(dst, rel + "z")
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with gzip.GzipFile(p, "wb", mtime=0) as f:
+            f.write(text.encode())
+    # the same solid frames serve the translucent / opaque / solid lookups too,
+    # so Plasma never reaches for Breeze's see-through versions
+    for sub in ("translucent", "opaque", "solid"):
+        for rel in ("dialogs/background", "widgets/panel-background", "widgets/tooltip", "widgets/background"):
+            p = os.path.join(dst, sub, rel + ".svgz")
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            os.symlink(os.path.relpath(os.path.join(dst, rel + ".svgz"), os.path.dirname(p)), p)
+    shutil.copy(scheme, os.path.join(dst, "colors"))
+    open(os.path.join(dst, "metadata.json"), "w").write(
+        plasmastyle.metadata(name, disp, f"Catppuccin {fl} Plasma Style, {accent.capitalize()} accent", "1.0"))
+    open(os.path.join(dst, "plasmarc"), "w").write("[AdaptiveTransparency]\nenabled=false\n")
+    log(f"{name}: Plasma Style")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("step", choices=["base", "variants", "all"])
@@ -1243,6 +1279,7 @@ def main():
                     help=f"comma list or 'all' (choices: {', '.join(PALETTES)}; default mocha)")
     ap.add_argument("--no-cursors", action="store_true", help="skip the cursor themes")
     ap.add_argument("--no-decoration", action="store_true", help="skip the window decorations")
+    ap.add_argument("--no-plasma", action="store_true", help="skip the Plasma Styles")
     a = ap.parse_args()
     accents = list(MOCHA) if a.accents == "all" else [x.strip().lower() for x in a.accents.split(",")]
     flavours = list(PALETTES) if a.flavours == "all" else [x.strip().lower() for x in a.flavours.split(",")]
@@ -1265,6 +1302,8 @@ def main():
                 build_variant(x, fl)
                 if not a.no_cursors:
                     build_cursors(x, fl)
+                if not a.no_plasma:
+                    build_plasma_style(x, fl)
 
 
 if __name__ == "__main__":
