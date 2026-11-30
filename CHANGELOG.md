@@ -31,8 +31,8 @@ colour schemes.
   scanner, Mumble, CrossOver and Vim glyphs no longer draw blank or oversized.
   `tools/qtcheck.py` draws every icon with Qt and librsvg and flags any
   difference; CI runs it on every push.
-- The Claude desktop app tile now uses the app's real logo (Simple Icons mark)
-  instead of a generic starburst.
+- The Claude desktop app is drawn on its original icon: the cream mark (Simple
+  Icons) on a terracotta square, in each flavour's peach.
 - CachyOS: the Hello and Cachy-Update app icons are now CachyOS's original
   artwork, unchanged, and the one-colour CachyOS glyphs (menus, tray, symbolic)
   use the logo's exact outline instead of a redrawn C.

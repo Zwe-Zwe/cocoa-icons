@@ -102,6 +102,7 @@ NAMES = {
     "blender": ["blender", "org.blender.Blender"],
     "vlc": ["vlc", "org.videolan.VLC"],
     "obsidian": ["obsidian", "md.obsidian.Obsidian"],
+    "claude-desktop": ["claude-desktop", "claude", "com.anthropic.Claude"],
     "inkscape": ["inkscape", "org.inkscape.Inkscape"],
     "chrome": ["google-chrome", "com.google.Chrome", "google-chrome-stable"],
     "slack": ["slack", "com.slack.Slack"],
@@ -528,6 +529,8 @@ def icons(c, night):
     I["blender"] = f'<circle cx="38" cy="35" r="6" fill="{c["sapphire"]}"/>' + mark("blender", c["peach"], 54)
     I["vlc"] = f'<path d="M24,22L40,22L47,52L17,52Z" fill="{paper}"/>' + mark("vlcmediaplayer", c["peach"], 54)
     I["obsidian"] = mark("obsidian", c["mauve"], 54)
+    # Claude: the cream mark on its terracotta square (Simple Icons mark)
+    I["claude-desktop"] = sq(mix(c["peach"], N["crust"], .15), 13) + mark("claude", N["rosewater"], 38)
     I["inkscape"] = f'<path d="M24,18L40,18L50,32L14,32Z" fill="{c["base"]}"/>' + mark("inkscape", c["text"], 54)
     I["chrome"] = wedges("googlechrome", [("M32,32L-20,2L-20,-30L84,-30L84,2Z", c["red"]), ("M32,32L84,2L84,92L32,92Z", c["yellow"]),
                                           ("M32,32L32,92L-20,92L-20,2Z", c["green"])], 54, under()) + f'<circle cx="32" cy="32" r="9.6" fill="{c["blue"]}"/>'
