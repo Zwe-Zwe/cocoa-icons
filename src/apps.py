@@ -196,8 +196,13 @@ def original(name, prefix):
     inner = re.sub(r'\bid="([^"]+)"', lambda m: f'id="{prefix}{m.group(1)}"', inner)
     inner = re.sub(r'url\(#([^)]+)\)', lambda m: f'url(#{prefix}{m.group(1)})', inner)
     inner = re.sub(r'href="#([^"]+)"', lambda m: f'href="#{prefix}{m.group(1)}"', inner)
-    inner = inner.replace("xlink:href=", "href=")
-    return f'<svg width="64" height="64" viewBox="{vb}">{inner}</svg>'
+    # Qt's SVG renderer (Plasma, Dolphin) only follows xlink:href and ignores nested
+    # <svg> elements: keep xlink:href and map the viewBox with a plain transform
+    inner = re.sub(r'(?<![:\w])href=', "xlink:href=", inner)
+    x, y, w, h = (float(v) for v in vb.replace(",", " ").split())
+    k = 64 / max(w, h)
+    dx, dy = (64 - w * k) / 2 - x * k, (64 - h * k) / 2 - y * k
+    return f'<g transform="translate({dx:.4f} {dy:.4f}) scale({k:.6f})">{inner}</g>'
 
 
 def mark(name, fill, size=52, extra=""):
@@ -660,4 +665,4 @@ def icons(c, night):
     I["yazi"] = (f'<circle cx="32" cy="32" r="26" fill="{c["peach"]}"/>'
         f'<path d="M18,40Q18,30 28,30Q26,22 33,19Q41,17 42,25L48,27L42,30Q47,34 46,42Q44,49 32,49Q18,49 18,40Z" fill="{c["yellow"]}"/>'
         f'<circle cx="37" cy="24" r="1.6" fill="{N["crust"]}"/>')
-    return {k: f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" id="cocoa-app">{v}</svg>' for k, v in I.items()}
+    return {k: f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 64 64" id="cocoa-app">{v}</svg>' for k, v in I.items()}
