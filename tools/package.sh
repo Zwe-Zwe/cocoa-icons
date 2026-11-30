@@ -2,7 +2,7 @@
 # Pack the built themes (./build) into release archives in ./dist.
 #   tools/package.sh [VERSION]      VERSION defaults to `git describe`
 # One archive per theme, each holding that theme plus the bases it links into
-# (Cocoa-Base, and Cocoa-<Flavour>-Base for Frappe/Macchiato), one archive with
+# (Cocoa-Base, and Cocoa-<Flavour>-Base for Macchiato/Frappe/Latte), one archive with
 # everything built, and SHA256SUMS.
 # Extract any of them straight into ~/.local/share/icons.
 set -euo pipefail
@@ -36,7 +36,7 @@ for d in "$build/$prefix"-*/; do
 done
 [ ${#themes[@]} -gt 0 ] || { echo "no accent themes built"; exit 1; }
 
-deps() {  # bases a theme links into: Cocoa-Base, plus Cocoa-<Flavour>-Base for Frappe/Macchiato
+deps() {  # bases a theme links into: Cocoa-Base, plus Cocoa-<Flavour>-Base for Macchiato/Frappe/Latte
   local n=$1 b
   echo "$prefix-Base"
   for b in "${bases[@]}"; do [[ $n == "${b%-Base}-"* ]] && echo "$b"; done

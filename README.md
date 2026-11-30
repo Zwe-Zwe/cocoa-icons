@@ -3,8 +3,8 @@
 An icon theme for KDE Plasma in the [Catppuccin](https://catppuccin.com)
 palette. Every app icon is a dark tile with an accent glyph, folders and file
 types share the same style, the tray follows the accent, and the battery icon
-shows the real level. Comes in Mocha, Macchiato and Frappé, each with all 14
-accents, plus a matching KDE colour scheme for every one.
+shows the real level. Comes in Mocha, Macchiato, Frappé and the light Latte,
+each with all 14 accents, plus a matching KDE colour scheme for every one.
 
 ![preview](docs/preview.png)
 
@@ -16,7 +16,8 @@ accents, plus a matching KDE colour scheme for every one.
 Download an archive from the
 [latest release](https://github.com/Zwe-Zwe/cocoa-icons/releases/latest):
 `Cocoa-<Accent>-<version>.tar.xz` for a Mocha accent,
-`Cocoa-Macchiato-<Accent>-…` / `Cocoa-Frappe-<Accent>-…` for the other flavours,
+`Cocoa-Macchiato-<Accent>-…`, `Cocoa-Frappe-<Accent>-…` or `Cocoa-Latte-<Accent>-…`
+for the other flavours,
 or `Cocoa-All-…` for everything.
 
 ```bash
@@ -31,9 +32,9 @@ Then pick it in System Settings > Colors & Themes > Icons.
 | `Cocoa-Mauve` | Cocoa Mauve | `#cba6f7` |
 | `Cocoa-Peach` | Cocoa Peach | `#fab387` |
 | `Cocoa-Blue` | Cocoa Blue | `#89b4fa` |
-| `Cocoa-Frappe-Mauve`, `Cocoa-Macchiato-Mauve`, … | Cocoa Frappé Mauve, … | that flavour's colour |
+| `Cocoa-Frappe-Mauve`, `Cocoa-Latte-Mauve`, … | Cocoa Frappé Mauve, … | that flavour's colour |
 | `Cocoa-Base` | hidden | shared icons; every theme links into it |
-| `Cocoa-Frappe-Base`, `Cocoa-Macchiato-Base` | hidden | flavour colours; that flavour's themes link into it |
+| `Cocoa-Macchiato-Base`, `Cocoa-Frappe-Base`, `Cocoa-Latte-Base` | hidden | flavour colours; that flavour's themes link into it |
 
 Every flavour has all 14 accents: Rosewater, Flamingo, Pink, Mauve, Red, Maroon,
 Peach, Yellow, Green, Teal, Sky, Sapphire, Blue and Lavender. The archives
@@ -46,7 +47,7 @@ Requirements: Python 3.12+, Pillow, `rsvg-convert` (librsvg).
 ```bash
 ./build.py all                          # Mocha Base + Pink, Mauve, Peach, Blue into ./build
 ./build.py variants --accents teal,sky  # more accents ('all' for all 14)
-./build.py variants --flavours frappe,macchiato --accents mauve   # other flavours ('all')
+./build.py variants --flavours latte,frappe --accents mauve      # other flavours ('all')
 ./install.sh                            # copy every built theme into ~/.local/share/icons
 ./install.sh mauve frappe-blue          # or: just these, with the bases they need
 ```
@@ -54,14 +55,17 @@ Requirements: Python 3.12+, Pillow, `rsvg-convert` (librsvg).
 ## Features
 
 - **One app icon style.** 64px app icons (launcher, dock, Alt+Tab) are a
-  Catppuccin surface tile with an accent glyph: about 570 icon names in all, covering
+  Catppuccin surface tile with an accent glyph: about 580 icon names in all, covering
   popular apps like VS Code, Discord, OBS, GIMP, Krita, Blender, VLC, Chrome,
-  Obsidian, Signal, Steam and the KDE apps. About 75 glyphs are drawn for this
+  Obsidian, Signal, Steam and the KDE apps. About 85 glyphs are drawn for this
   theme (Claude, Cider, Zen, Helium, Zed, Ghostty, WezTerm, GIMP, Obsidian,
-  CachyOS tools, ...); the apps in `src/tile_apps.txt` get their upstream
+  Strata, the Craft apps, CachyOS tools, ...); the apps in `src/tile_apps.txt` get their upstream
   one-colour glyph on the same tile. Every glyph is measured and scaled to the
   same visual size. Run `tools/audit.py` to see which of your apps still lack a
   tile.
+- **Places and devices.** Drives, discs, phones, cameras, keyboards, printers
+  and the other device icons, plus Trash, are the same tile with an accent
+  glyph. Bookmarks uses the accent folder with a star.
 - **Folder colours.** Dolphin's "Assign folder colour" (Red, Yellow, Orange,
   Green, Cyan, Blue, Violet, Brown, Grey) gives the Cocoa folder with a
   Catppuccin-coloured tab, including the music, downloads, git, … versions.
@@ -69,7 +73,7 @@ Requirements: Python 3.12+, Pillow, `rsvg-convert` (librsvg).
 - **File types.** Documents, spreadsheets, images, audio, video, archives,
   code, fonts and the rest are a dark page whose folded corner and glyph use a
   fixed Catppuccin colour per category (PDF red, spreadsheets green, images
-  mauve, ...), 32–64px.
+  mauve, ...). 16–24px file icons use the same colours on a small page.
 - **Accent everywhere.** Folders, 16/22px glyphs, panel and tray icons, actions and
   symbolic icons are recoloured per accent (about 9,500 files per variant). The
   oomox highlight blue `#5294e2` becomes Catppuccin Blue, or Sapphire in the
@@ -85,6 +89,9 @@ Requirements: Python 3.12+, Pillow, `rsvg-convert` (librsvg).
   missing and are added. 200+ aliases let apps, System Settings pages and
   Plasma widgets find an icon under the name they ask for (`org.kde.dolphin`,
   `brightness-high`, `preferences-desktop-touchpad`, ...).
+- **Latte.** The light flavour uses light tiles lit from the top, the deep
+  Latte accents and a slightly darker folder body so folders stand out on a
+  light desktop.
 - **Fallbacks.** Missing icons come from Papirus-Dark, then breeze-dark, then
   hicolor.
 
@@ -109,21 +116,23 @@ Settings, Plasma pop-ups) don't, so it is off.
 ## Project layout
 
 ```
-build.py                 builder: upstream snapshot -> build/Cocoa-{Base,Pink,...,Frappe-Base,...}
+build.py                 builder: upstream snapshot -> build/Cocoa-{Base,Pink,...,Latte-Base,...}
 install.sh               copy built themes into ~/.local/share/icons
 src/glyphs.py            hand-drawn glyphs (apps, symbolic, device tiles)
 src/aliases.tsv          name -> existing icon aliases
+src/mime_icons.txt       file-type icon names that get the Cocoa page
 src/tile_apps.txt        apps whose upstream glyph gets the tile treatment
 src/squircle-template.svg  the 64px tile
 src/color-scheme-template.colors  KDE colour scheme template (Mocha)
 upstream/                vendored upstream theme snapshot (see upstream/README.md)
-extras/color-schemes/    matching KDE colour schemes (42)
+extras/color-schemes/    matching KDE colour schemes (56)
 tools/audit.py           lists installed apps without a Cocoa tile
+tools/sheet.py           renders review sheets (apps, devices, folders, ...) into docs/sheets
 tools/color-schemes.py   writes extras/color-schemes
 tools/preview.py         renders docs/preview.png from ./build
 tools/package.sh         packs ./build into release archives in ./dist
 .github/workflows/       CI build; a pushed v* tag publishes a release
-build/, dist/            output (git-ignored)
+build/, dist/, docs/sheets/  output (git-ignored)
 ```
 
 `./build.py` refuses an upstream copy whose symlinks were flattened into text
@@ -133,7 +142,7 @@ files. It only ever deletes folders that carry its `.icon-theme-build` marker.
 
 1. Add a `## X.Y.Z (date)` section at the top of [CHANGELOG.md](CHANGELOG.md).
 2. Commit, then tag and push: `git tag vX.Y.Z && git push origin main vX.Y.Z`.
-3. GitHub Actions builds all 14 accents in all three flavours and publishes the
+3. GitHub Actions builds all 14 accents in all four flavours and publishes the
    release with the archives and that changelog section.
 
 ## Limits
@@ -145,7 +154,6 @@ files. It only ever deletes folders that carry its `.icon-theme-build` marker.
 - Plasma paints icons requested with a `-symbolic` name in the text colour, so
   Kickoff's category list (Development, Games, …) is white rather than accent.
   The names come from the system menu files, not the icon theme.
-- 16–24px file-type icons keep the upstream style.
 
 ## License
 

@@ -38,8 +38,8 @@ MOCHA = {
 DEFAULT_ACCENTS = ["pink", "mauve", "peach", "blue"]
 
 # Full Catppuccin palettes (accents + neutrals) for the flavour builds. Mocha is
-# the source; Frappe and Macchiato themes are Mocha with every palette colour
-# swapped for the flavour's equivalent.
+# the source; Macchiato, Frappe and Latte themes are Mocha with every palette
+# colour swapped for the flavour's equivalent.
 NEUTRALS = ["text", "subtext1", "subtext0", "overlay2", "overlay1", "overlay0",
             "surface2", "surface1", "surface0", "base", "mantle", "crust"]
 PALETTES = {
@@ -52,6 +52,12 @@ PALETTES = {
                       text="#cad3f5", subtext1="#b8c0e0", subtext0="#a5adcb", overlay2="#939ab7",
                       overlay1="#8087a2", overlay0="#6e738d", surface2="#5b6078", surface1="#494d64",
                       surface0="#363a4f", base="#24273a", mantle="#1e2030", crust="#181926"),
+    "latte": dict(rosewater="#dc8a78", flamingo="#dd7878", pink="#ea76cb", mauve="#8839ef",
+                  red="#d20f39", maroon="#e64553", peach="#fe640b", yellow="#df8e1d", green="#40a02b",
+                  teal="#179299", sky="#04a5e5", sapphire="#209fb5", blue="#1e66f5", lavender="#7287fd",
+                  text="#4c4f69", subtext1="#5c5f77", subtext0="#6c6f85", overlay2="#7c7f93",
+                  overlay1="#8c8fa1", overlay0="#9ca0b0", surface2="#acb0be", surface1="#bcc0cc",
+                  surface0="#ccd0da", base="#eff1f5", mantle="#e6e9ef", crust="#dce0e8"),
     "frappe": dict(rosewater="#f2d5cf", flamingo="#eebebe", pink="#f4b8e4", mauve="#ca9ee6",
                    red="#e78284", maroon="#ea999c", peach="#ef9f76", yellow="#e5c890", green="#a6d189",
                    teal="#81c8be", sky="#99d1db", sapphire="#85c1dc", blue="#8caaee", lavender="#babbf1",
@@ -59,8 +65,8 @@ PALETTES = {
                    overlay1="#838ba7", overlay0="#737994", surface2="#626880", surface1="#51576d",
                    surface0="#414559", base="#303446", mantle="#292c3c", crust="#232634"),
 }
-FLAVOUR_TITLES = {"mocha": "Mocha", "macchiato": "Macchiato", "frappe": "Frappé"}
-FLAVOUR_DIRS = {"mocha": "", "macchiato": "Macchiato", "frappe": "Frappe"}
+FLAVOUR_TITLES = {"mocha": "Mocha", "macchiato": "Macchiato", "frappe": "Frappé", "latte": "Latte"}
+FLAVOUR_DIRS = {"mocha": "", "macchiato": "Macchiato", "frappe": "Frappe", "latte": "Latte"}
 
 UPSTREAM_ACCENT = "#cba6f7"      # what the oomox Catppuccin-Mocha theme was built with
 OOMOX_HIGHLIGHT = "#5294e2"      # oomox default, not a Catppuccin colour
@@ -212,7 +218,16 @@ def svg_emblem(glyph, size):
 # Every 64px app icon in one style: Catppuccin surface square + accent glyph.
 # Our own glyphs (APP) use it directly; installed apps listed in
 # src/tile_apps.txt get their upstream one-colour 16px glyph placed on the tile.
-TILE_BG = ("#45475a", "#1e1e2e")
+# Tile/page gradient (Surface 1 -> Base), one step off the palette values so
+# each flavour can give tiles their own gradient (Latte lights them from the top).
+TILE_BG = ("#45475b", "#1e1e2f")
+TILE_MARK = "translate(52 50) scale(9.5)"     # the glyph slot of squircle-template.svg
+# Folder body (Mocha Base in places/): Latte's Base is the light desktop
+# colour itself, so light folders get a slightly darker body.
+FOLDER_BODY = {"latte": "surface0"}
+TILE_FLAVOUR = {   # flavour -> (top, bottom)
+    "macchiato": ("surface1", "base"), "frappe": ("surface1", "base"), "latte": ("base", "surface0"),
+}
 
 
 def tile_glyph(s):
@@ -280,6 +295,51 @@ def build_app_tiles(dst, rep):
         done += 1
     log(f"app tiles: {done} written, skipped (no one-colour glyph): {', '.join(skipped) or 'none'}")
 
+# ------------------------------------------------------------ device tiles
+# 64px device icons (drives, USB, phones, printers, ...) and the Trash were loud
+# teal tiles upstream; they become Cocoa tiles with the device's own one-colour
+# glyph, like the app icons.
+PLACE_TILES = ["user-trash", "user-trash-full"]
+
+
+def build_device_tiles(dst, rep):
+    jobs = []
+    D = os.path.join(dst, "devices", "64")
+    for n in sorted(os.listdir(D)):
+        b = n[:-4]
+        if n.endswith(".svg") and not os.path.islink(os.path.join(D, n)) and b not in glyphs.DEVICE_TILES:
+            jobs.append(("devices", b, [("devices/symbolic", "-symbolic"), ("devices/16", ""),
+                                        ("devices/22", ""), ("status/symbolic", "-symbolic")]))
+    for b in PLACE_TILES:
+        jobs.append(("places", b, [("places/16", ""), ("places/symbolic", "-symbolic")]))
+    # links (e.g. drive-removable-media) whose target is not a tile get their own
+    for n in sorted(os.listdir(D)):
+        p = os.path.join(D, n)
+        if n.endswith(".svg") and os.path.islink(p) and n[:-4] not in glyphs.DEVICE_TILES:
+            tgt = os.path.realpath(p)
+            if os.path.dirname(tgt) != os.path.realpath(D) or not os.path.exists(tgt):
+                jobs.append(("devices", n[:-4], [("devices/symbolic", "-symbolic"), ("devices/16", ""),
+                                                 ("devices/22", ""), ("status/symbolic", "-symbolic")]))
+    done, skipped = 0, []
+    for ctx, b, sources in jobs:
+        inner = None
+        for d, suf in sources:
+            q = os.path.join(dst, d, b + suf + ".svg")
+            if os.path.exists(q):
+                inner = tile_glyph(open(os.path.realpath(q), encoding="utf-8", errors="ignore").read())
+                if inner:
+                    break
+        if not inner:
+            skipped.append(b)
+            continue
+        p = os.path.join(dst, ctx, "64", b + ".svg")
+        if os.path.lexists(p):
+            os.remove(p)
+        open(p, "w", encoding="utf-8").write(svg_tile_markup(inner))
+        done += 1
+    log(f"device/place tiles: {done} written, skipped (no glyph): {', '.join(skipped) or 'none'}")
+
+
 # ------------------------------------------------------------ folder colours
 # Dolphin's "Assign folder colour" uses folder-<colour>[-<kind>]; upstream drew
 # them as loud full-colour folders. Each becomes the matching Cocoa folder
@@ -319,7 +379,8 @@ def build_folder_colours(dst, rep):
 
 
 # ------------------------------------------------------------- file types
-# 64px (and the 32/48 links) file-type icons: a dark Mocha page whose folded
+# File-type icons: a dark Mocha page (64px design for 32-64, a wider 16px one
+# for 16-24) whose folded
 # corner carries a Catppuccin category colour, like the folder tab, with the
 # category's one-colour glyph. First matching rule wins. Blue and Mauve are
 # nudged by one step so accent/highlight recolouring leaves them alone.
@@ -363,6 +424,16 @@ MIME_PAGE = ('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" vie
              ' <g transform="translate({TX} {TY}) scale({SC})" style="fill:{COL}">\n{GLYPH}\n </g>\n</svg>\n')
 
 
+MIME_PAGE_SMALL = ('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">\n'
+                   ' <defs>\n  <linearGradient id="mt_page" x1="0" x2="0" y1="0" y2="1">\n'
+                   '   <stop offset="0" stop-color="{BG1}"/>\n   <stop offset="1" stop-color="{BG2}"/>\n'
+                   '  </linearGradient>\n </defs>\n'
+                   ' <path fill="url(#mt_page)" d="M3.4,0.6H10L13.6,4.2V14.2Q13.6,15.4 12.4,15.4H3.6Q2.4,15.4 2.4,14.2V1.6Q2.4,0.6 3.4,0.6Z"/>\n'
+                   ' <path fill="{COL}" d="M10,0.6V3.4Q10,4.2 10.8,4.2H13.6Z"/>\n'
+                   ' <g transform="translate({TX} {TY}) scale({SC})" style="fill:{COL}">\n{GLYPH}\n </g>\n</svg>\n')
+MIME_SKIP = re.compile(r"^(inode|x-content)-|^x-cocoa-page-")
+
+
 def build_mime_pages(dst, rep):
     acc = re.compile(re.escape(UPSTREAM_ACCENT), re.I)
     glyph_cache, counts = {}, {}
@@ -383,31 +454,37 @@ def build_mime_pages(dst, rep):
             glyph_cache[name] = fit_glyph(inner)
         return glyph_cache[name]
 
-    # Every name in mimetypes/64 is sorted by its *own* name (upstream links
-    # e.g. ms-excel to a document icon) and linked to one shared page per category.
-    D = os.path.join(dst, "mimetypes", "64")
-    pages = {}
-    for n in sorted(os.listdir(D)):
-        p = os.path.join(D, n)
-        if not n.endswith(".svg") or n.startswith("x-cocoa-page-"):
-            continue
-        key = n[:-4].lower()
-        cat, gname, col = MIME_DEFAULT
-        for c, rx, g, cl in MIME_RULES:
-            if re.search(rx, key):
-                cat, gname, col = c, g, cl
-                break
-        if cat not in pages:
-            sc = 2.35
-            body = acc.sub(col, glyph(gname))
-            svg = (MIME_PAGE.replace("{BG1}", TILE_BG[0]).replace("{BG2}", TILE_BG[1]).replace("{COL}", col)
-                   .replace("{TX}", glyphs.f(32 - 8 * sc)).replace("{TY}", glyphs.f(36.5 - 8 * sc))
-                   .replace("{SC}", glyphs.f(sc)).replace("{GLYPH}", body))
-            pages[cat] = f"x-cocoa-page-{cat}.svg"
-            open(os.path.join(D, pages[cat]), "w", encoding="utf-8").write(svg)
-        os.remove(p)
-        os.symlink(pages[cat], p)
-        counts[cat] = counts.get(cat, 0) + 1
+    # Every file-type name (upstream's plus the freedesktop list in
+    # src/mime_icons.txt) is sorted by its *own* name (upstream links e.g.
+    # ms-excel to a document icon) and linked to one shared page per category,
+    # in mimetypes/64 (also serves 32/48) and mimetypes/16 (also 22/24).
+    listed = [l.strip() for l in open(os.path.join(ROOT, "src", "mime_icons.txt"), encoding="utf-8")
+              if l.strip() and not l.startswith("#")]
+    for size, tpl, sc, cy in (("64", MIME_PAGE, 2.35, 36.5), ("16", MIME_PAGE_SMALL, 0.72, 9.5)):
+        D = os.path.join(dst, "mimetypes", size)
+        names = {n[:-4] for n in os.listdir(D) if n.endswith(".svg")} | set(listed)
+        pages = {}
+        for key in sorted(names):
+            if MIME_SKIP.search(key):
+                continue
+            p = os.path.join(D, key + ".svg")
+            cat, gname, col = MIME_DEFAULT
+            for c, rx, g, cl in MIME_RULES:
+                if re.search(rx, key.lower()):
+                    cat, gname, col = c, g, cl
+                    break
+            if cat not in pages:
+                half = 8 * (64 if size == "64" else 16) / 16
+                svg = (tpl.replace("{BG1}", TILE_BG[0]).replace("{BG2}", TILE_BG[1]).replace("{COL}", col)
+                       .replace("{TX}", glyphs.f(half - 8 * sc)).replace("{TY}", glyphs.f(cy - 8 * sc))
+                       .replace("{SC}", glyphs.f(sc)).replace("{GLYPH}", acc.sub(col, glyph(gname))))
+                pages[cat] = f"x-cocoa-page-{cat}.svg"
+                open(os.path.join(D, pages[cat]), "w", encoding="utf-8").write(svg)
+            if os.path.lexists(p):
+                os.remove(p)
+            os.symlink(pages[cat], p)
+            if size == "64":
+                counts[cat] = counts.get(cat, 0) + 1
     log("file-type pages: " + ", ".join(f"{k} {v}" for k, v in sorted(counts.items(), key=lambda x: -x[1])))
 
 
@@ -749,6 +826,7 @@ def build_base(src):
             al["missing"].append(f"{alias} -> {target}")
 
     build_app_tiles(dst, rep)
+    build_device_tiles(dst, rep)
     build_folder_colours(dst, rep)
     build_mime_pages(dst, rep)
     normalise_sizes(dst)
@@ -887,8 +965,13 @@ def build_flavour_base(flavour):
     # one-step nudges used for fixed Mauve/Blue (folder colours, file types)
     swap[nudge(MOCHA["mauve"]).lower()] = pal_to["mauve"]
     swap[nudge(MOCHA["blue"]).lower()] = pal_to["blue"]
+    top, bottom = TILE_FLAVOUR[flavour]
+    swap[TILE_BG[0].lower()], swap[TILE_BG[1].lower()] = pal_to[top], pal_to[bottom]
     find = hex_re(*swap, *keep)
     sub_rx = hex_re(*swap)
+    fswap = dict(swap)
+    if flavour in FOLDER_BODY:
+        fswap[pal_from["base"].lower()] = pal_to[FOLDER_BODY[flavour]]
     dst = os.path.join(OUT, theme_name("Base", flavour))
     safe_rmtree(dst)
     os.makedirs(dst)
@@ -910,7 +993,8 @@ def build_flavour_base(flavour):
             else:
                 b = open(p, "rb").read() if name.endswith(".svg") else b""
                 if b and find.search(b):
-                    open(out, "wb").write(sub_rx.sub(lambda m: swap[m.group(0).decode().lower()].encode(), b))
+                    sw = fswap if rd.split(os.sep)[0] == "places" else swap
+                    open(out, "wb").write(sub_rx.sub(lambda m: sw[m.group(0).decode().lower()].encode(), b))
                     n_rec += 1
                 else:
                     os.symlink(os.path.relpath(p, od), out)

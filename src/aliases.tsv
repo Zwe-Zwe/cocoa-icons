@@ -296,3 +296,6 @@ org.flameshot.Flameshot	flameshot
 proton-mail	protonmail-desktop
 com.github.jeromerobert.pdfarranger	pdfarranger
 io.ente.auth	enteauth
+
+# Bookmarks (Dolphin/Places): the accent favourites folder, not upstream's blue one
+!!places/64/bookmarks.svg	folder-favorites.svg

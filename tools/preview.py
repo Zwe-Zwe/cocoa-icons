@@ -23,7 +23,7 @@ ACCENTS = ["pink", "mauve", "peach", "blue"]
 FOLDERS = ["red", "orange", "yellow", "green", "cyan", "blue", "violet", "brown", "grey"]
 MIMES = ["x-office-document", "x-office-spreadsheet", "x-office-presentation", "application-pdf",
          "image-png", "audio-mpeg", "video-mp4", "application-zip", "text-x-python", "font-ttf"]
-FLAVOURS = [("mocha", ""), ("macchiato", "Macchiato-"), ("frappe", "Frappe-")]
+FLAVOURS = [("mocha", ""), ("macchiato", "Macchiato-"), ("frappe", "Frappe-"), ("latte", "Latte-")]
 
 
 def font(size):
@@ -98,8 +98,8 @@ def main():
             img.alpha_composite(render(find(th, n, ["panel/24", "status/symbolic"]), 28),
                                 (x + 22 + j * 44, y + 210))
     y = 930
-    d.text((pad, y), "Flavours: Mocha, Macchiato, Frappé", fill=SUB, font=font(18))
-    col = (W - 2 * pad) // 3
+    d.text((pad, y), "Flavours: Mocha, Macchiato, Frappé, Latte", fill=SUB, font=font(18))
+    col = (W - 2 * pad) // len(FLAVOURS)
     for i, (fl, folder) in enumerate(FLAVOURS):
         th, x = os.path.join(build.OUT, f"{build.PREFIX}-{folder}Mauve"), pad + i * col
         if not os.path.isdir(th):
@@ -108,9 +108,8 @@ def main():
                             outline=build.PALETTES[fl]["surface0"], width=2)
         d.text((x + 20, y + 48), build.FLAVOUR_TITLES[fl], fill=build.PALETTES[fl]["mauve"], font=font(22))
         for j, (dd, n) in enumerate([("places/64", "folder"), ("apps/64", "helium-browser"),
-                                      ("apps/64", "code"), ("mimetypes/64", "application-pdf"),
-                                      ("mimetypes/64", "image-png")]):
-            img.alpha_composite(render(find(th, n, [dd]), 64), (x + 20 + j * 76, y + 96))
+                                      ("apps/64", "code"), ("mimetypes/64", "application-pdf")]):
+            img.alpha_composite(render(find(th, n, [dd]), 64), (x + 20 + j * 74, y + 96))
     img.convert("RGB").save(OUT, optimize=True)
     print("wrote", os.path.relpath(OUT, ROOT))
 

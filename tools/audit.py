@@ -44,7 +44,7 @@ def installed_icons():
 
 def is_tile(path):
     s = open(os.path.realpath(path), encoding="utf-8", errors="ignore").read()
-    return "sq_bg" in s and build.TILE_BG[0] in s and build.TILE_BG[1] in s
+    return build.TILE_MARK in s
 
 
 def status(name, base, accent):

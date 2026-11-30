@@ -1,5 +1,6 @@
-# Every push and pull request: build the themes and check for broken links.
-# A pushed tag like v1.0.0: build all 14 accents in Mocha, Macchiato and Frappe
+# Every push and pull request: build the themes, check for broken links and
+# attach review sheets (tools/sheet.py) to the run.
+# A pushed tag like v1.0.0: build all 14 accents in every flavour
 # and publish a GitHub release with one archive per theme (notes from CHANGELOG.md).
 name: Build
 
@@ -41,6 +42,17 @@ jobs:
         run: |
           broken=$(find build -xtype l | head -n 20)
           if [ -n "$broken" ]; then echo "$broken"; exit 1; fi
+
+      - name: Review sheets
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        run: tools/sheet.py apps devices places folders files
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        with:
+          name: review-sheets
+          path: docs/sheets/
+          retention-days: 14
 
       - name: Package
         if: startsWith(github.ref, 'refs/tags/')

@@ -717,6 +717,68 @@ def _():
             (arcband(4.2, 11.8, 10.6, 9.2, 270, 360), False)]
 
 
+# installed here: Strata, the Storyteller Craft suite, Mailcraft
+@app("io.github.zwezwe.Strata", "#45475a", "#1e1e2e", fg="#cba6f7")
+def _():
+    # three stacked layers, the top one carrying a play triangle
+    top = rect(1.6, 1.8, 12.8, 6.4, 1.8) + poly((6.6, 3.2), (10.4, 5.0), (6.6, 6.8))
+    return [(top, True), (rect(2.8, 9.4, 10.4, 2.0, 1.0), False), (rect(4.2, 12.6, 7.6, 1.8, 0.9), False)]
+
+
+@app("ai.storyteller.artcraft-launcher", "#45475a", "#1e1e2e", fg="#cba6f7")
+def _():
+    # launcher: three tiles and a diamond
+    return [(rect(1.6, 1.6, 5.6, 5.6, 1.4), False), (rect(8.8, 1.6, 5.6, 5.6, 1.4), False),
+            (rect(1.6, 8.8, 5.6, 5.6, 1.4), False),
+            (poly((11.6, 8.4), (14.8, 11.6), (11.6, 14.8), (8.4, 11.6)), False)]
+
+
+def sparkle(cx, cy, r, w):
+    return poly((cx, cy - r), (cx + w, cy - w), (cx + r, cy), (cx + w, cy + w),
+                (cx, cy + r), (cx - w, cy + w), (cx - r, cy), (cx - w, cy - w))
+
+
+@app("ai.storyteller.craft-anything", "#45475a", "#1e1e2e", fg="#cba6f7")
+def _():
+    return [(sparkle(6.6, 9.0, 6.0, 1.5), False), (sparkle(12.4, 3.6, 2.8, 0.8), False)]
+
+
+@app("ai.storyteller.deckcraft", "#45475a", "#1e1e2e", fg="#cba6f7")
+def _():
+    # screen with a rising bar chart, on a stand
+    bars = rect(4.4, 6.6, 1.6, 3.0) + rect(7.2, 5.0, 1.6, 4.6) + rect(10.0, 3.6, 1.6, 6.0)
+    return [(rect(1.2, 1.6, 13.6, 9.6, 1.4) + bars, True), (rect(7.2, 11.0, 1.6, 2.6), False),
+            (rect(4.4, 13.0, 7.2, 1.6, 0.8), False)]
+
+
+@app("ai.storyteller.gridcraft", "#45475a", "#1e1e2e", fg="#cba6f7")
+def _():
+    # sheet: header row filled, 2x3 body cells cut out
+    cells = "".join(rect(2.8 + c * 5.4, 6.0 + r * 4.2, 4.2, 3.0, 0.5) for c in range(2) for r in range(2))
+    return [(rect(1.6, 1.6, 12.8, 12.8, 1.8) + cells, True)]
+
+
+@app("ai.storyteller.pdfcraft", "#45475a", "#1e1e2e", fg="#cba6f7")
+def _():
+    # page with a folded corner and two stacked pages behind it
+    front = page(4.4, 1.4, 10.2, 13.2, 3.6) + rect(6.4, 7.6, 6.2, 1.2, 0.6) + rect(6.4, 10.4, 4.4, 1.2, 0.6)
+    return [(front, True), (rect(1.4, 3.6, 2.0, 11.0, 1.0), False)]
+
+
+@app("ai.storyteller.wordcraft", "#45475a", "#1e1e2e", fg="#cba6f7")
+def _():
+    w = poly((3.8, 4.6), (5.6, 4.6), (6.6, 9.2), (7.4, 6.4), (8.6, 6.4), (9.4, 9.2), (10.4, 4.6),
+             (12.2, 4.6), (10.4, 11.8), (8.8, 11.8), (8.0, 9.0), (7.2, 11.8), (5.6, 11.8))
+    return [(rect(1.6, 1.6, 12.8, 12.8, 2.4) + w, True)]
+
+
+@app("io.github.billsecond.mailcraft", "#45475a", "#1e1e2e", fg="#cba6f7")
+def _():
+    # envelope with a small sparkle at the corner
+    env = rect(1.2, 4.0, 11.6, 9.0, 1.4) + poly((2.6, 5.4), (11.4, 5.4), (7.0, 9.0))
+    return [(env, True), (sparkle(13.0, 3.6, 2.6, 0.7), False)]
+
+
 # ------------------------------------------------ standard symbolic glyphs
 # name -> (directory, glyph)
 SYM = {}

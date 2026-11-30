@@ -2,7 +2,7 @@
 # Install the built themes (./build/) into ~/.local/share/icons.
 #   ./install.sh                        every built theme
 #   ./install.sh pink blue              Mocha accents (plus Cocoa-Base)
-#   ./install.sh frappe-mauve           a Frappe/Macchiato accent (plus its base and Cocoa-Base)
+#   ./install.sh frappe-mauve           a Frappe/Macchiato/Latte accent (plus its base and Cocoa-Base)
 # Bases are always installed with the themes that link into them.
 # An existing folder is only replaced if it carries this project's marker.
 set -euo pipefail

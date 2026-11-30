@@ -1,0 +1,143 @@
+[ColorEffects:Disabled]
+Color=239, 241, 245
+ColorAmount=0.30000000000000004
+ColorEffect=2
+ContrastAmount=0.1
+ContrastEffect=0
+IntensityAmount=-1
+IntensityEffect=0
+
+[ColorEffects:Inactive]
+ChangeSelectionColor=false
+Color=239, 241, 245
+ColorAmount=0.5
+ColorEffect=3
+ContrastAmount=0
+ContrastEffect=0
+Enable=true
+IntensityAmount=0
+IntensityEffect=0
+
+[Colors:Button]
+BackgroundAlternate=64, 160, 43
+BackgroundNormal=204, 208, 218
+DecorationFocus=64, 160, 43
+DecorationHover=188, 192, 204
+ForegroundActive=254, 100, 11
+ForegroundInactive=108, 111, 133
+ForegroundLink=64, 160, 43
+ForegroundNegative=210, 15, 57
+ForegroundNeutral=223, 142, 29
+ForegroundNormal=76, 79, 105
+ForegroundPositive=64, 160, 43
+ForegroundVisited=64, 160, 43
+
+
+[Colors:Complementary]
+BackgroundAlternate=220, 224, 232
+BackgroundNormal=230, 233, 239
+DecorationFocus=64, 160, 43
+DecorationHover=188, 192, 204
+ForegroundActive=254, 100, 11
+ForegroundInactive=108, 111, 133
+ForegroundLink=64, 160, 43
+ForegroundNegative=210, 15, 57
+ForegroundNeutral=223, 142, 29
+ForegroundNormal=76, 79, 105
+ForegroundPositive=64, 160, 43
+ForegroundVisited=64, 160, 43
+
+
+[Colors:Header]
+BackgroundAlternate=220, 224, 232
+BackgroundNormal=230, 233, 239
+DecorationFocus=64, 160, 43
+DecorationHover=188, 192, 204
+ForegroundActive=254, 100, 11
+ForegroundInactive=108, 111, 133
+ForegroundLink=64, 160, 43
+ForegroundNegative=210, 15, 57
+ForegroundNeutral=223, 142, 29
+ForegroundNormal=76, 79, 105
+ForegroundPositive=64, 160, 43
+ForegroundVisited=64, 160, 43
+
+
+[Colors:Selection]
+BackgroundAlternate=160, 205, 154
+BackgroundNormal=160, 205, 154
+DecorationFocus=64, 160, 43
+DecorationHover=188, 192, 204
+ForegroundActive=254, 100, 11
+ForegroundInactive=92, 95, 119
+ForegroundLink=234, 118, 203
+ForegroundNegative=210, 15, 57
+ForegroundNeutral=223, 142, 29
+ForegroundNormal=76, 79, 105
+ForegroundPositive=64, 160, 43
+ForegroundVisited=234, 118, 203
+
+
+[Colors:Tooltip]
+BackgroundAlternate=220, 224, 232
+BackgroundNormal=239, 241, 245
+DecorationFocus=64, 160, 43
+DecorationHover=188, 192, 204
+ForegroundActive=254, 100, 11
+ForegroundInactive=108, 111, 133
+ForegroundLink=64, 160, 43
+ForegroundNegative=210, 15, 57
+ForegroundNeutral=223, 142, 29
+ForegroundNormal=76, 79, 105
+ForegroundPositive=64, 160, 43
+ForegroundVisited=64, 160, 43
+
+
+[Colors:View]
+BackgroundAlternate=230, 233, 239
+BackgroundNormal=239, 241, 245
+DecorationFocus=64, 160, 43
+DecorationHover=188, 192, 204
+ForegroundActive=254, 100, 11
+ForegroundInactive=108, 111, 133
+ForegroundLink=64, 160, 43
+ForegroundNegative=210, 15, 57
+ForegroundNeutral=223, 142, 29
+ForegroundNormal=76, 79, 105
+ForegroundPositive=64, 160, 43
+ForegroundVisited=64, 160, 43
+
+
+[Colors:Window]
+BackgroundAlternate=220, 224, 232
+BackgroundNormal=230, 233, 239
+DecorationFocus=64, 160, 43
+DecorationHover=188, 192, 204
+ForegroundActive=254, 100, 11
+ForegroundInactive=108, 111, 133
+ForegroundLink=64, 160, 43
+ForegroundNegative=210, 15, 57
+ForegroundNeutral=223, 142, 29
+ForegroundNormal=76, 79, 105
+ForegroundPositive=64, 160, 43
+ForegroundVisited=64, 160, 43
+
+
+[General]
+ColorScheme=CocoaLatteGreen
+Name=Cocoa Latte Green
+accentActiveTitlebar=false
+shadeSortColumn=true
+
+
+[KDE]
+contrast=4
+
+
+[WM]
+activeBackground=239, 241, 245
+activeBlend=76, 79, 105
+activeForeground=76, 79, 105
+inactiveBackground=220, 224, 232
+inactiveBlend=108, 111, 133
+inactiveForeground=108, 111, 133
