@@ -5,7 +5,7 @@
   ./build.py base [--source DIR]     only the hidden Base theme
   ./build.py variants [--accents pink,mauve | all]   (each accent also gets Cocoa-<Accent>-Cursors,
                                      the Catppuccin cursors recoloured, and Cocoa-<Accent>-Plasma,
-                                     the Plasma Style)
+                                     the Plasma Style, and Cocoa-<Accent>-Global, the Global Theme)
 
 Base: the upstream theme (upstream/Catppuccin-Mocha.tar.xz, or --source DIR),
 with the oomox highlight blue mapped to Catppuccin Blue, plus the glyphs in
@@ -1234,6 +1234,14 @@ def build_decoration(flavour="mocha"):
     log(f"{name}: Aurorae decoration")
 
 
+def scheme_for(accent, flavour="mocha"):
+    """(name, path, selection hex) of the matching extras/color-schemes file."""
+    name = f"{DISPLAY}{FLAVOUR_DIRS[flavour]}{accent.capitalize()}"
+    path = os.path.join(ROOT, "extras", "color-schemes", name + ".colors")
+    sel = re.search(r"\[Colors:Selection\][^\[]*?BackgroundNormal=(\d+), (\d+), (\d+)", open(path).read())
+    return name, path, "#%02x%02x%02x" % tuple(int(v) for v in sel.groups())
+
+
 def build_plasma_style(accent, flavour="mocha"):
     """Cocoa(-<Flavour>)-<Accent>-Plasma: the Plasma Style (src/plasmastyle.py), with the
     matching colour scheme from extras/color-schemes as its `colors` file."""
@@ -1247,9 +1255,7 @@ def build_plasma_style(accent, flavour="mocha"):
     fl = FLAVOUR_TITLES[flavour]
     disp = f"{DISPLAY} {accent.capitalize()}" if flavour == "mocha" else f"{DISPLAY} {fl} {accent.capitalize()}"
     light = flavour == "latte"
-    scheme = os.path.join(ROOT, "extras", "color-schemes", f"{DISPLAY}{FLAVOUR_DIRS[flavour]}{accent.capitalize()}.colors")
-    sel = re.search(r"\[Colors:Selection\][^\[]*?BackgroundNormal=(\d+), (\d+), (\d+)", open(scheme).read())
-    selection = "#%02x%02x%02x" % tuple(int(v) for v in sel.groups())
+    _, scheme, selection = scheme_for(accent, flavour)
     for rel, text in plasmastyle.files(pal, accent, light, selection).items():
         p = os.path.join(dst, rel + "z")
         os.makedirs(os.path.dirname(p), exist_ok=True)
@@ -1269,6 +1275,48 @@ def build_plasma_style(accent, flavour="mocha"):
     log(f"{name}: Plasma Style")
 
 
+def build_global_theme(accent, flavour="mocha"):
+    """Cocoa(-<Flavour>)-<Accent>-Global: the Global Theme (src/globaltheme.py) that sets
+    the colour scheme, Plasma Style, decoration, icons, cursors and splash, plus the Cocoa panel."""
+    import subprocess, globaltheme
+    pal = PALETTES[flavour]
+    A = accent.capitalize()
+    name = theme_name(f"{A}-Global", flavour)
+    dst = os.path.join(OUT, name)
+    safe_rmtree(dst)
+    os.makedirs(os.path.join(dst, "contents", "layouts"))
+    os.makedirs(os.path.join(dst, "contents", "previews"))
+    open(os.path.join(dst, MARK), "w").write(f"global-theme {flavour} {accent}\n")
+    fl = FLAVOUR_TITLES[flavour]
+    disp = f"{DISPLAY} {A}" if flavour == "mocha" else f"{DISPLAY} {fl} {A}"
+    scheme, _, selection = scheme_for(accent, flavour)
+    parts = dict(scheme=scheme, icons=theme_name(A, flavour), plasma=theme_name(f"{A}-Plasma", flavour),
+                 cursors=theme_name(f"{A}-Cursors", flavour), decoration=theme_name("Decoration", flavour), splash=name)
+    c = os.path.join(dst, "contents")
+    os.makedirs(os.path.join(c, "splash", "images"))
+    open(os.path.join(c, "splash", "Splash.qml"), "w").write(
+        globaltheme.splash_qml(pal["base"], pal["surface0"], pal[accent]))
+    open(os.path.join(c, "defaults"), "w").write(globaltheme.defaults(parts))
+    open(os.path.join(c, "layouts", "org.kde.plasma.desktop-layout.js"), "w").write(globaltheme.LAYOUT)
+    open(os.path.join(dst, "metadata.json"), "w").write(
+        globaltheme.metadata(name, disp, f"Catppuccin {fl} with the {A} accent: colours, Plasma Style, "
+                             "window decoration, icons and cursors"))
+    svg = globaltheme.preview_svg(pal, accent, selection, flavour == "latte").encode()
+    for fn, w in (("fullscreenpreview", 1920), ("preview", 600)):
+        png = subprocess.run(["rsvg-convert", "-w", str(w), "-f", "png"], input=svg, capture_output=True, check=True).stdout
+        out = os.path.join(c, "previews", fn + (".jpg" if fn == "fullscreenpreview" else ".png"))
+        if out.endswith(".jpg"):
+            try:
+                import io
+                from PIL import Image
+                Image.open(io.BytesIO(png)).convert("RGB").save(out, quality=90)
+                continue
+            except ImportError:
+                pass            # Qt reads the format from the content, so PNG bytes still load
+        open(out, "wb").write(png)
+    log(f"{name}: Global Theme")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("step", choices=["base", "variants", "all"])
@@ -1280,6 +1328,7 @@ def main():
     ap.add_argument("--no-cursors", action="store_true", help="skip the cursor themes")
     ap.add_argument("--no-decoration", action="store_true", help="skip the window decorations")
     ap.add_argument("--no-plasma", action="store_true", help="skip the Plasma Styles")
+    ap.add_argument("--no-global", action="store_true", help="skip the Global Themes")
     a = ap.parse_args()
     accents = list(MOCHA) if a.accents == "all" else [x.strip().lower() for x in a.accents.split(",")]
     flavours = list(PALETTES) if a.flavours == "all" else [x.strip().lower() for x in a.flavours.split(",")]
@@ -1304,6 +1353,8 @@ def main():
                     build_cursors(x, fl)
                 if not a.no_plasma:
                     build_plasma_style(x, fl)
+                if not a.no_global:
+                    build_global_theme(x, fl)
 
 
 if __name__ == "__main__":

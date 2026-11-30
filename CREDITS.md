@@ -44,6 +44,16 @@ are drawn on the one-colour marks from [Simple Icons](https://simpleicons.org),
 released under **CC0 1.0**. The logos remain trademarks of their owners and are
 used only to show which app an icon opens.
 
+## CachyOS artwork (`upstream/cachyos/`)
+
+The CachyOS Hello and Cachy-Update icons are CachyOS's own artwork, used
+unchanged: `org.cachyos.hello.svg` from
+[CachyOS Welcome](https://github.com/cachyos/cachyos-welcome) and
+`cachy-update-blue.svg` from [cachy-update](https://github.com/CachyOS/cachy-update),
+both **GPL-3.0-or-later**. The one-colour CachyOS glyphs (16 px, tray, symbolic)
+use the exact outline and circles of that logo. The CachyOS name and logo belong
+to the CachyOS project.
+
 This project is not affiliated with or endorsed by the Catppuccin organisation.
 
 ## New in this project

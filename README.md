@@ -7,7 +7,8 @@ types share the same style, the tray follows the accent, and the battery icon
 shows the real level. Comes in Mocha, Macchiato, Frappé and the light Latte,
 each with all 14 accents, plus a matching KDE colour scheme and cursor theme
 for every one, a minimal window decoration per flavour and a Plasma Style
-(panel, popups, task buttons) per flavour and accent.
+(panel, popups, task buttons) per flavour and accent, all tied together by a
+Global Theme that sets them in one click.
 
 ![preview](docs/preview.png)
 
@@ -34,6 +35,9 @@ decorations come as a separate `Cocoa-Decorations` archive: extract it into
 `~/.local/share/aurorae/themes` and pick Cocoa under Window Decorations. The
 Plasma Styles come as `Cocoa-Plasma-Styles`: extract it into
 `~/.local/share/plasma/desktoptheme` and pick one under Plasma Style.
+`Cocoa-Global-Themes` goes into `~/.local/share/plasma/look-and-feel`; it needs
+the other parts installed, plus the matching scheme from `extras/color-schemes`
+in `~/.local/share/color-schemes` (`./install.sh` does all of this).
 
 | Folder | Shows up as | Accent |
 |---|---|---|
@@ -58,7 +62,7 @@ Requirements: Python 3.12+, Pillow, `rsvg-convert` (librsvg).
 ./build.py variants --accents teal,sky  # more accents ('all' for all 14)
 ./build.py variants --flavours latte,frappe --accents mauve      # other flavours ('all')
 ./install.sh                            # copy every built theme into ~/.local/share/icons
-./install.sh mauve frappe-blue          # or: just these, with their bases, cursors, decoration and Plasma Style
+./install.sh mauve frappe-blue          # or: just these, with their bases, cursors, decoration, Plasma Style and Global Theme
 ```
 
 ## Features
@@ -132,9 +136,23 @@ Requirements: Python 3.12+, Pillow, `rsvg-convert` (librsvg).
   hairline, popups and widgets on Base with Mantle headers and a soft shadow,
   Surface0 plates for selection, and an accent tint on the current list item.
   The active task sits on a plate with a short accent bar, running ones get a
-  small grey dot. Sliders have a solid round accent handle. 3 px corners
+  small grey dot, and an app with several windows gets two grey satellite
+  dots either side of its indicator. Sliders have a solid round accent handle. 3 px corners
   throughout, as the decoration. Parts it doesn't draw fall back to Breeze in
   the matching colour scheme, which it bundles.
+- **Global Theme.** One per flavour and accent (`Cocoa-Mauve-Global`, …),
+  listed as Cocoa Mauve under Global Theme. *Appearance settings* sets the
+  colour scheme, Plasma Style, window decoration, icons, cursors and splash
+  screen (the application style stays Breeze in the Cocoa colours; wallpaper,
+  fonts, lock screen and login are left alone). *Desktop
+  and window layout* adds the Cocoa panel: one 44 px panel at the bottom with
+  the launcher, an icons-only task manager (Dolphin, your browser, Konsole,
+  Discover, System Settings), the tray and a clock with the date below.
+- **Splash screen.** Your operating system's own logo, centred on Base, with
+  a thin accent line under it that fills as Plasma starts. The logo is not
+  drawn by Cocoa: `install.sh` copies the icon named by `LOGO=` in
+  `/etc/os-release` (on CachyOS, the CachyOS logo). Without one, the Plasma
+  logo is shown.
 - **Fallbacks.** Missing icons come from Papirus-Dark, then breeze-dark, then
   hicolor.
 
@@ -173,6 +191,7 @@ upstream/simple-icons/   vendored Simple Icons brand marks (CC0)
 upstream/catppuccin-cursors/  vendored Catppuccin cursors (GPL-2.0), recoloured per accent
 src/decoration.py        the Aurorae window decoration generator
 src/plasmastyle.py       the Plasma Style generator
+src/globaltheme.py       the Global Theme generator
 extras/color-schemes/    matching KDE colour schemes (56)
 tools/audit.py           lists installed apps by style (original, tile, missing)
 tools/sheet.py           renders review sheets (apps, devices, folders, ...) into docs/sheets

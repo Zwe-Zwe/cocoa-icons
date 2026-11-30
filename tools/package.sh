@@ -4,7 +4,7 @@
 # One archive per theme, each holding that theme plus the bases it links into
 # (Cocoa-Base, and Cocoa-<Flavour>-Base for Macchiato/Frappe/Latte) and its
 # cursor theme (Cocoa-Mauve-Cursors, ...) when built, one archive with
-# every icon and cursor theme built, one with the window decorations, one with the Plasma Styles, and SHA256SUMS.
+# every icon and cursor theme built, one with the window decorations, one with the Plasma Styles, one with the Global Themes, and SHA256SUMS.
 # Extract the icon archives into ~/.local/share/icons (cursor themes go to
 # ~/.icons) and the decorations into ~/.local/share/aurorae/themes.
 set -euo pipefail
@@ -31,10 +31,10 @@ pack() {  # pack OUT.tar.xz DIR...
 }
 
 rm -rf "$dist"; mkdir -p "$dist"
-themes=() bases=() cursors=() decos=() plasmas=()
+themes=() bases=() cursors=() decos=() plasmas=() globals=()
 for d in "$build/$prefix"-*/; do
   n=$(basename "$d")
-  case "$n" in *-Base) [ "$n" = "$prefix-Base" ] || bases+=("$n") ;; *-Cursors) cursors+=("$n") ;; *-Decoration) decos+=("$n") ;; *-Plasma) plasmas+=("$n") ;; *) themes+=("$n") ;; esac
+  case "$n" in *-Base) [ "$n" = "$prefix-Base" ] || bases+=("$n") ;; *-Cursors) cursors+=("$n") ;; *-Decoration) decos+=("$n") ;; *-Plasma) plasmas+=("$n") ;; *-Global) globals+=("$n") ;; *) themes+=("$n") ;; esac
 done
 [ ${#themes[@]} -gt 0 ] || { echo "no accent themes built"; exit 1; }
 
@@ -53,4 +53,5 @@ done
 pack "$prefix-All-$version.tar.xz" "$prefix-Base" "${bases[@]}" "${themes[@]}" ${cursors[@]+"${cursors[@]}"}
 [ ${#decos[@]} -gt 0 ] && pack "$prefix-Decorations-$version.tar.xz" "${decos[@]}"
 [ ${#plasmas[@]} -gt 0 ] && pack "$prefix-Plasma-Styles-$version.tar.xz" "${plasmas[@]}"
+[ ${#globals[@]} -gt 0 ] && pack "$prefix-Global-Themes-$version.tar.xz" "${globals[@]}"
 (cd "$dist" && sha256sum -- *.tar.xz > SHA256SUMS)

@@ -111,19 +111,23 @@ def down_arrow(cx, cy, s=1.0):
 
 
 # --------------------------------------------------------- composite shapes
-# CachyOS logo, traced from /usr/share/icons/cachyos.svg (64-unit viewBox):
-# an angular C (slanted top bar, sharp chevron, slanted bottom bar) plus three
-# circles that grow towards the bottom right.
-CACHY_C = [(14.6, 9.6), (42.8, 9.6), (35.6, 22.0), (21.0, 22.0), (15.6, 32.0), (20.8, 42.0),
-           (50.6, 42.0), (43.0, 55.2), (15.0, 55.2), (2.2, 32.0)]
-CACHY_DOTS = [(50.4, 15.0, 1.8), (45.7, 28.6, 3.5), (57.6, 38.4, 4.6)]
+# CachyOS logo: the exact geometry of the original, taken point for point from
+# CachyOS Hello's own icon (upstream/cachyos/org.cachyos.hello.svg, its 17.921-unit
+# viewBox): the outline of the C and its three circles. One colour here because
+# these are the 16 px, tray and symbolic glyphs; the app icons use the full-colour
+# original itself (src/apps.py).
+CACHY_C = [(4.3286, 1.9244), (12.6744, 1.9244), (10.5617, 5.5772), (6.0357, 5.5772), (4.1498, 8.8377),
+           (6.0619, 12.1437), (14.8905, 12.1437), (12.7241, 15.8893), (4.1494, 15.8893), (0.0125, 8.7368),
+           (3.973, 1.8893)]
+CACHY_DOTS = [(14.9783, 3.585, 0.5563), (13.4898, 7.3266, 1.0803), (16.4899, 10.6425, 1.4229)]
+CACHY_LEFT, CACHY_MID = 0.0125, 8.8893
 
 
 def cachy_logo(x0, width, cy=8, dots=True):
     """Place the logo so its left edge is x0 and it is `width` wide on the 16 grid."""
-    right = 62.2 if dots else 50.6
-    s = width / (right - 2.2)
-    T = lambda x, y: (x0 + (x - 2.2) * s, cy + (y - 32.4) * s)
+    right = 17.9128 if dots else 14.8905
+    s = width / (right - CACHY_LEFT)
+    T = lambda x, y: (x0 + (x - CACHY_LEFT) * s, cy + (y - CACHY_MID) * s)
     g = [(poly(*[T(x, y) for x, y in CACHY_C]), False)]
     if dots:
         g += [(circle(*T(x, y), r * s), False) for x, y, r in CACHY_DOTS]

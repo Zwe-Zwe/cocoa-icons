@@ -8,6 +8,8 @@ The look, settled on the design canvas:
     scheme's selection colour, the same as in apps;
   * task buttons: the active window on a Surface0 plate with a short accent bar
     on the panel edge, running windows a small grey dot, hover an accent tint;
+  * apps with several windows: two grey satellite dots either side of the
+    indicator (Plasma's group-expander overlay);
   * tooltips: Base with a hairline, as app tooltips;
   * sliders: a 4 px track, accent fill and a solid round accent handle;
   * every corner 3 px, the same as the window decoration.
@@ -206,6 +208,16 @@ def files(pal, accent, light, selection):
             parts.append(m)
             x += w + 8
         y += 60
+    # apps with several windows: Plasma lays `group-expander-<edge>` over the button,
+    # centred on the panel edge at its natural size; it adds two grey satellite dots
+    # either side of the indicator (centres 13 px out), whatever the window's state
+    gy = y + 10
+    sat = lambda x, y_, w, h: f'<rect x="{x}" y="{y_}" width="{w}" height="{h}" rx="1" fill="{dot}"/>'
+    clear = lambda x, y_, w, h: f'<rect x="{x}" y="{y_}" width="{w}" height="{h}" fill="#000" fill-opacity="0"/>'
+    parts.append(f'<g id="group-expander-bottom">{clear(0, gy, 29, 3)}{sat(0, gy, 3, 2)}{sat(26, gy, 3, 2)}</g>')
+    parts.append(f'<g id="group-expander-top">{clear(40, gy, 29, 3)}{sat(40, gy + 1, 3, 2)}{sat(66, gy + 1, 3, 2)}</g>')
+    parts.append(f'<g id="group-expander-left">{clear(80, gy, 3, 29)}{sat(81, gy, 2, 3)}{sat(81, gy + 26, 2, 3)}</g>')
+    parts.append(f'<g id="group-expander-right">{clear(90, gy, 3, 29)}{sat(90, gy, 2, 3)}{sat(90, gy + 26, 2, 3)}</g>')
     F["widgets/tasks.svg"] = svg(parts)
 
     # list and grid items (Kickoff, the tray, settings lists)

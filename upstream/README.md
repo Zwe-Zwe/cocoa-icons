@@ -19,3 +19,9 @@ To replace it with a newer upstream copy:
 tar -C ~/.local/share/icons --sort=name --owner=0 --group=0 --numeric-owner \
     --mtime=2026-01-01 -cf - Catppuccin-Mocha | xz -9e -T0 > upstream/Catppuccin-Mocha.tar.xz
 ```
+
+## `cachyos/`
+
+CachyOS's own icons, copied unchanged from the installed packages and embedded
+as they are by `src/apps.py`: `org.cachyos.hello.svg` (cachyos-hello) and
+`cachy-update-blue.svg` (cachy-update), both GPL-3.0-or-later. See `../CREDITS.md`.

@@ -15,6 +15,7 @@ import math, os, re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SI = os.path.join(ROOT, "upstream", "simple-icons")
+CACHY = os.path.join(ROOT, "upstream", "cachyos")
 
 # key -> icon names (first is the main one; .desktop files ask for these)
 NAMES = {
@@ -180,6 +181,23 @@ def stroke(c, w, extra=""):
 def si(name):
     """path data of a Simple Icons mark (24-unit grid)."""
     return re.search(r' d="([^"]+)"', open(os.path.join(SI, f"{name}.svg"), encoding="utf-8").read()).group(1)
+
+
+def original(name, prefix):
+    """An upstream SVG embedded unchanged on the 64 grid: its own shapes, colours,
+    gradients and framing. Editor metadata is dropped and ids are prefixed so two
+    originals can't clash."""
+    s = open(os.path.join(CACHY, name), encoding="utf-8").read()
+    root = re.search(r"<svg\b[^>]*>", s)
+    vb = re.search(r'viewBox="([^"]+)"', root.group(0)).group(1)
+    inner = s[root.end():s.rindex("</svg>")]
+    inner = re.sub(r"<sodipodi:namedview\b.*?(?:/>|</sodipodi:namedview>)|<metadata\b.*?</metadata>|<!--.*?-->", "", inner, flags=re.S)
+    inner = re.sub(r'\s(?:inkscape|sodipodi):[\w-]+="[^"]*"', "", inner)
+    inner = re.sub(r'\bid="([^"]+)"', lambda m: f'id="{prefix}{m.group(1)}"', inner)
+    inner = re.sub(r'url\(#([^)]+)\)', lambda m: f'url(#{prefix}{m.group(1)})', inner)
+    inner = re.sub(r'href="#([^"]+)"', lambda m: f'href="#{prefix}{m.group(1)}"', inner)
+    inner = inner.replace("xlink:href=", "href=")
+    return f'<svg width="64" height="64" viewBox="{vb}">{inner}</svg>'
 
 
 def mark(name, fill, size=52, extra=""):
@@ -556,9 +574,9 @@ def icons(c, night):
     gear = "".join(f'<rect x="28.5" y="6" width="7" height="12" rx="1.5" fill="{c["peach"]}" transform="rotate({a} 32 32)"/>' for a in range(0, 360, 45))
     I["btrfs-assistant"] = (gear + f'<circle cx="32" cy="32" r="19" fill="{c["peach"]}"/><circle cx="32" cy="32" r="12" fill="{c["base"]}"/>'
         f'<path d="M29,25V39M29,32H35M35,28V36" {stroke(c["peach"], 2.4)}/>')
-    cachy_c = f'<path d="M44,12H25L10,32L25,52H44L39.5,43H30L22.5,32L30,21H39.5Z" fill="{c["teal"]}"/>'
-    I["cachyos-hello"] = cachy_c + f'<circle cx="47" cy="29" r="3.4" fill="{c["teal"]}"/><circle cx="54" cy="37" r="2.6" fill="{c["sky"]}"/><circle cx="47" cy="44" r="2" fill="{c["teal"]}"/>'
-    I["cachy-update"] = cachy_c + f'<circle cx="45" cy="42" r="12" fill="{c["sky"]}"/><path d="M39.5,42L43.5,46L51,38.5" {stroke(c["base"], 3)}/>'
+    # CachyOS: the original artwork from CachyOS itself, not redrawn (upstream/cachyos)
+    I["cachyos-hello"] = original("org.cachyos.hello.svg", "cachy-")
+    I["cachy-update"] = original("cachy-update-blue.svg", "cupd-")
     I["cachyos-kernel"] = (f'<path d="M16,10H24V54H16Z" fill="{c["green"]}"/><path d="M42,12L28,31L42,50" {stroke(c["green"], 7)}/>'
                            f'<circle cx="45" cy="31" r="4.5" fill="{c["teal"]}"/>')
     I["cachyos-scx"] = (f'<path d="M24,10H40V20Q46,14 52,20Q58,26 52,32L44,40H54V54H40V46Q34,52 28,46Q22,40 28,34L34,28H24Z" fill="{c["blue"]}"/>'
