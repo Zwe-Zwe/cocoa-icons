@@ -308,7 +308,7 @@ def build_app_icons(dst, flavour, rep=None):
     keep = {UPSTREAM_ACCENT.lower(): nudge(UPSTREAM_ACCENT), BASE_HIGHLIGHT.lower(): nudge(BASE_HIGHLIGHT)}
     rx = re.compile("|".join(map(re.escape, keep)), re.I)
     n = 0
-    # 64 serves 24 px and up; 16 (and 22, a link to it) gets the same drawing so an
+    # 64 serves 22 px and up; 16 gets the same drawing so an
     # app looks the same in menus, the sidebar and small panels
     dirs = [d] + [os.path.join(dst, "apps", "16")] * os.path.isdir(os.path.join(dst, "apps", "16"))
     for key, svg in apps.icons(PALETTES[flavour], PALETTES["mocha"]).items():
@@ -498,6 +498,17 @@ def desktop_folder(dst):
     open(out, "w", encoding="utf-8").write(s)
 
 
+# apps/22 used to link to apps/16, where tile apps are only their glyph; panels at
+# common scales ask for 22 px, so a tile app showed a bare glyph beside full icons.
+# 22 now links to 64 like 24 does; 16 (small menus and lists) keeps the glyph.
+def apps_22_from_64(dst):
+    for name in ("22", "22@2x"):
+        p = os.path.join(dst, "apps", name)
+        if os.path.islink(p):
+            os.remove(p)
+            os.symlink("64", p)
+
+
 def drop_app_shadows(dst):
     n = 0
     for d in glob.glob(os.path.join(dst, "apps", "*")):
@@ -507,7 +518,17 @@ def drop_app_shadows(dst):
                 if os.path.islink(p):
                     os.remove(p)
                     n += 1
-    log(f"places: {n} app links to folder names removed")
+    # and the reverse: upstream links some app names (org.kde.dolphin) under places/,
+    # which GTK finds before Cocoa's own drawing in apps/
+    import apps
+    drawn = {n for names in apps.NAMES.values() for n in names}
+    for d in glob.glob(os.path.join(dst, "places", "*")):
+        for name in drawn:
+            p = os.path.join(d, f"{name}.svg")
+            if os.path.islink(p):
+                os.remove(p)
+                n += 1
+    log(f"places: {n} links between app and folder names removed")
 
 
 def build_mime_pages(dst, rep):
@@ -919,6 +940,7 @@ def build_base(src):
     build_mime_pages(dst, rep)
     drop_app_shadows(dst)
     desktop_folder(dst)
+    apps_22_from_64(dst)
     build_app_icons(dst, "mocha", rep)
     normalise_sizes(dst)
     pin_classes(dst)

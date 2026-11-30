@@ -69,6 +69,9 @@ colour schemes.
 - Places: Desktop is now a Cocoa folder with a monitor glyph, and Dolphin no longer
   shows a page for Home or the old blue monitor for Desktop (stray copies of those
   names in the file-type and app folders won the lookup).
+- Panels: apps with a Cocoa tile now show the full tile at 22 px too (the size
+  panels ask for at common scales) instead of a bare glyph; 16 px keeps the glyph.
+- Fixed upstream links that let GTK show a plain folder for Dolphin's app icon.
 - GTK theme per flavour and accent (`Cocoa-Mauve-GTK`, …): GTK 3 apps get Mantle
   header bars, flat buttons, 3 px corners, accent controls and the scheme's
   selection colour; `install.sh --gtk4` gives GTK 4 / libadwaita apps the Cocoa
