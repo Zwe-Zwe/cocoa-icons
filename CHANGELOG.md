@@ -41,7 +41,7 @@ colour schemes.
   …), the Catppuccin cursors (Volantes-based, GPL-2.0) recoloured by the build:
   46 cursors and 74 alternative names, SVG cursors plus Xcursor files at
   24–96 px. Built with the icons, bundled in each archive, installed to `~/.icons`.
-- App icons drawn on their originals: 27 popular and KDE core apps keep their
+- App icons drawn on their originals: 51 popular and KDE core apps keep their
   own icon (shape, logo, brand hue in Catppuccin colours, no tile unless the
   original has one), generated per flavour by `src/apps.py`; Simple Icons marks
   (CC0) vendored in `upstream/simple-icons/`.

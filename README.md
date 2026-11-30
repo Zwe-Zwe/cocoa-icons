@@ -60,8 +60,9 @@ Requirements: Python 3.12+, Pillow, `rsvg-convert` (librsvg).
 
 ## Features
 
-- **Apps drawn on their originals.** Popular apps (kitty, Dolphin, Thunderbird,
-  Telegram, Spotify, Steam, Zed, Bitwarden, the KDE core apps, ...) keep their
+- **Apps drawn on their originals.** About 50 popular apps (kitty, Firefox,
+  Brave, Chromium, Thunderbird, Telegram, Spotify, Steam, OBS, Zed, Bitwarden,
+  ChatGPT, the KDE core apps, ...) keep their
   original icon: its shape (a circle, a square, a shield, or no plate when the
   original has none), its logo and its brand hue mapped to the nearest
   Catppuccin colour, drawn flat on one 64-unit grid (`src/apps.py`). Logos come

@@ -45,6 +45,31 @@ NAMES = {
     "systemmonitor": ["utilities-system-monitor", "org.kde.plasma-systemmonitor"],
     "elisa": ["elisa", "org.kde.elisa"],
     "kwrite": ["kwrite", "org.kde.kwrite", "accessories-text-editor"],
+    # batch 2
+    "chatgpt": ["chatgpt", "com.openai.chatgpt"],
+    "strawberry": ["strawberry", "org.strawberrymusicplayer.strawberry"],
+    "zlibrary": ["Z-Library", "z-library"],
+    "xdm": ["xdm-app", "xdman"],
+    "tauon": ["tauonmb", "com.github.taiko2k.tauonmb"],
+    "amnezia": ["AmneziaVPN", "amnezia-vpn"],
+    "fooyin": ["org.fooyin.fooyin", "fooyin"],
+    "winboat": ["winboat"],
+    "disks": ["org.gnome.DiskUtility", "gnome-disks"],
+    "waydroid": ["waydroid", "Waydroid"],
+    "brave": ["brave-desktop", "brave-browser", "brave", "com.brave.Browser"],
+    "chromium": ["chromium", "chromium-browser", "org.chromium.Chromium"],
+    "mullvad": ["mullvad-vpn", "mullvad"],
+    "filelight": ["filelight", "org.kde.filelight"],
+    "qbittorrent": ["qbittorrent", "org.qbittorrent.qBittorrent"],
+    "librewolf": ["librewolf", "io.gitlab.librewolf-community"],
+    "missioncenter": ["io.missioncenter.MissionCenter", "missioncenter"],
+    "kdenlive": ["kdenlive", "org.kde.kdenlive"],
+    "obs": ["com.obsproject.Studio", "obs", "obs-studio"],
+    "kodi": ["tv.kodi.Kodi", "kodi"],
+    "ente": ["io.ente.auth", "enteauth", "ente-auth"],
+    "firefox": ["firefox", "org.mozilla.firefox"],
+    "calibre": ["calibre-gui", "calibre"],
+    "virtmanager": ["virt-manager", "org.virt_manager.virt-manager"],
 }
 
 
@@ -226,4 +251,108 @@ def icons(c, night):
         f'<rect x="12.5" y="6.5" width="39" height="51" rx="4" fill="{paper}"{edge}/>'
         f'<path d="M19,15H34M19,22H45M19,27H42M19,32H45M19,40H40M19,45H45M19,50H33" {stroke(ink(.45), 2.2)}/>')
 
+    # ---------------------------------------------------------------- batch 2
+    # ChatGPT: the light square with the knot
+    I["chatgpt"] = (f'<rect x="6.5" y="6.5" width="51" height="51" rx="13" fill="{paper}"{edge}/>' + mark("openai", N["crust"], 34))
+    # Strawberry: the berry, no plate
+    seeds = ((22, 28), (32, 27), (42, 28), (17.5, 37), (27, 36), (37, 36), (46.5, 37), (22.5, 45), (32, 45), (41.5, 45), (28, 52), (36, 52))
+    I["strawberry"] = (
+        f'<path d="M32,58C18,52 10,38 12,26C14,18 24,16 32,18C40,16 50,18 52,26C54,38 46,52 32,58Z" fill="{c["red"]}"/>'
+        + "".join(f'<ellipse cx="{x}" cy="{y}" rx="1.2" ry="1.7" fill="{c["yellow"]}"/>' for x, y in seeds)
+        + f'<path d="M32,21L18,17L26,14.5L32,6L38,14.5L46,17Z" fill="{c["green"]}"/>'
+        f'<path d="M32,20L27,24M32,20L37,24" {stroke(c["green"], 3)}/><path d="M32,8L35,3" {stroke(deep("green", .35), 2.4)}/>')
+    # Z-Library: the light square with the V and the blue bookmark
+    I["zlibrary"] = (
+        f'<rect x="6.5" y="6.5" width="51" height="51" rx="13" fill="{paper}"{edge}/>'
+        f'<path d="M19,15H29L32,38L35,15H45L36,44H28Z" fill="{ink(.5)}"/>'
+        f'<path d="M29.5,41H34.5V52L32,49.5L29.5,52Z" fill="{c["blue"]}"/>')
+    # XDM: the blue square with the down arrow
+    I["xdm"] = (
+        f'<rect x="6" y="6" width="52" height="52" rx="12" fill="{c["blue"]}"/>'
+        f'<path d="M6,32H58V46Q58,58 46,58H18Q6,58 6,46Z" fill="{deep("blue", .18)}"/>'
+        f'<path d="M27,13H37V29H45L32,46L19,29H27Z" fill="{c["base"]}"/>')
+    # Tauon: the record with its two coloured quarters
+    I["tauon"] = (
+        f'<circle cx="32" cy="32" r="26" fill="{N["crust"]}"/>'
+        f'<path d="M32,32H6A26,26 0 0 1 32,6Z" fill="{c["peach"]}"/><path d="M32,32H58A26,26 0 0 1 32,58Z" fill="{c["teal"]}"/>'
+        f'<circle cx="32" cy="32" r="19" {stroke(N["surface0"], 1)}/><circle cx="32" cy="32" r="13.5" fill="{N["crust"]}"/>'
+        f'<circle cx="32" cy="32" r="7" {stroke(c["mauve"], 1.6)}/><circle cx="32" cy="32" r="1.6" fill="{c["red"]}"/>')
+    # AmneziaVPN: the dark disc with the orange A
+    I["amnezia"] = (
+        f'<circle cx="32" cy="32" r="26" fill="{N["crust"]}"/>'
+        f'<path d="M20,48L32,13L44,48" {stroke(c["peach"], 5)}/>'
+        f'<path d="M17,30A15,15 0 1 0 47,30" {stroke(c["peach"], 3.4)}/><path d="M24,36H40" {stroke(c["peach"], 3.4)}/>')
+    # fooyin: the pale spiked mask
+    I["fooyin"] = (
+        f'<path d="M32,7L36,16L44,8L44,18L54,14L50,24L58,28L50,32L52,40L44,40L40,52L32,58L24,52L20,40L12,40L14,32L6,28L14,24L10,14L20,18L20,8L28,16Z" fill="{paper}"{edge}/>'
+        f'<path d="M19,29L29,33.5L22,36.5Z M45,29L35,33.5L42,36.5Z" fill="{N["crust"]}"/>'
+        f'<path d="M27,44L32,48.5L37,44" {stroke(N["crust"], 2.4)}/>')
+    # WinBoat: the four-panel sail on the boat and the waves
+    I["winboat"] = (
+        f'<rect x="21" y="7" width="10" height="11" rx="1.5" fill="{c["lavender"]}"/><rect x="33" y="5" width="11" height="13" rx="1.5" fill="{c["blue"]}"/>'
+        f'<rect x="19" y="20" width="12" height="11" rx="1.5" fill="{c["blue"]}"/><rect x="33" y="20" width="13" height="11" rx="1.5" fill="{c["lavender"]}"/>'
+        f'<path d="M9,34H55L48,44H16Z" fill="{deep("blue", .15)}"/>'
+        f'<path d="M8,50Q12,47 16,50T24,50T32,50T40,50T48,50T56,50M8,57Q12,54 16,57T24,57T32,57T40,57T48,57T56,57" {stroke(c["sapphire"], 2.6)}/>')
+    # Disks: the drive with the wrench
+    drv = mix(paper, N["overlay0"], .3)
+    I["disks"] = (
+        f'<rect x="12" y="6" width="40" height="52" rx="5" fill="{drv}"/>'
+        f'<circle cx="32" cy="29" r="15" fill="{mix(drv, N["crust"], .12)}"/>'
+        + "".join(f'<circle cx="{x}" cy="{y}" r="1.6" fill="{mix(drv, N["crust"], .3)}"/>' for x, y in ((17, 11), (47, 11), (17, 53), (47, 53)))
+        + f'<path d="M20,46L35.5,30.5" {stroke(N["surface1"], 6)}/>'
+        f'<path d="M37,18.5A7.5,7.5 0 1 0 46.5,28" {stroke(N["surface1"], 5)}/>')
+    # Waydroid: the green dome and yellow base with the W and the antennas
+    I["waydroid"] = (
+        f'<clipPath id="wd"><circle cx="32" cy="36" r="23"/></clipPath>'
+        f'<path d="M24,18L19,9M40,18L45,9" {stroke(c["green"], 3)}/>'
+        f'<g clip-path="url(#wd)"><rect x="9" y="13" width="46" height="21" fill="{c["green"]}"/><rect x="9" y="34" width="46" height="25" fill="{c["yellow"]}"/></g>'
+        f'<path d="M19,38L25,51L32,42L39,51L45,38" {stroke(c["base"], 4.6)}/>')
+    # Brave: the orange lion shield (Simple Icons mark)
+    I["brave"] = (f'<path d="M19,13H45L52,22L48,44L32,56L16,44L12,22Z" fill="{c["base"]}"/>' + mark("brave", c["peach"], 54))
+    # Chromium: the blue wheel (Chrome's geometry, Simple Icons mark)
+    I["chromium"] = (f'<circle cx="32" cy="32" r="26" fill="{c["base"]}"/>' + mark("googlechrome", c["blue"], 54))
+    # Mullvad VPN: the dark square with the yellow mole (Simple Icons mark)
+    I["mullvad"] = (f'<rect x="6" y="6" width="52" height="52" rx="12" fill="{N["surface0"]}"/>'
+                    f'<circle cx="32" cy="32" r="18.5" fill="{c["peach"]}"/>' + mark("mullvad", N["surface0"], 40))
+    # Filelight: the teal ring with the grey segments around it
+    I["filelight"] = (
+        f'<path d="M32,8A24,24 0 0 1 56,32M53,44A24,24 0 0 1 40.5,54.5M15,49A24,24 0 0 1 8.3,35" fill="none" stroke="{N['overlay0']}" stroke-width="5"/>'
+        f'<path d="M14,22A20.5,20.5 0 0 1 24,13" fill="none" stroke="{N['surface2']}" stroke-width="5"/>'
+        f'<circle cx="32" cy="32" r="14" {stroke(c["teal"], 8)}/>')
+    # qBittorrent: the blue disc with qb (Simple Icons mark)
+    I["qbittorrent"] = (f'<circle cx="32" cy="32" r="25" fill="{c["base"]}"/>' + mark("qbittorrent", c["blue"], 54))
+    # LibreWolf: the blue disc with the ring and the howling wolf (Simple Icons mark)
+    I["librewolf"] = (f'<circle cx="32" cy="32" r="25" fill="{c["base"]}"/>' + mark("librewolf", c["sapphire"], 54))
+    # Mission Center: the window with the graphs
+    I["missioncenter"] = (
+        f'<rect x="7.5" y="10.5" width="49" height="43" rx="5" fill="{paper}"{edge}/>'
+        f'<rect x="12" y="15" width="11" height="34" rx="2" fill="{N["crust"]}"/><rect x="26" y="15" width="26" height="20" rx="2" fill="{N["crust"]}"/>'
+        f'<path d="M14,21H21M14,28H21M14,35H21M14,42H21" {stroke(c["sapphire"], 1.4)}/>'
+        f'<path d="M28,27H34L36,21L39,31L41,25H50" {stroke(c["sapphire"], 1.8)}/>'
+        f'<path d="M27,40H51M27,45H44" {stroke(ink(.55), 2.2)}/>')
+    # Kdenlive: the timeline lines, needle and play mark (Simple Icons mark)
+    I["kdenlive"] = mark("kdenlive", c["blue"], 54)
+    # OBS: the dark disc with the light ring and the three blades (Simple Icons mark)
+    I["obs"] = (f'<circle cx="32" cy="32" r="24" fill="{N["crust"]}"/>' + mark("obsstudio", N["text"], 54))
+    # Kodi: the blue diamond pieces (Simple Icons mark)
+    I["kodi"] = mark("kodi", c["sapphire"], 52)
+    # Ente Auth: the purple square with the e and the small shield
+    I["ente"] = (
+        f'<rect x="6" y="6" width="52" height="52" rx="12" fill="{c["mauve"]}"/>'
+        f'<path d="M21,35H43A11,11 0 1 0 39.5,43.5" {stroke(c["base"], 6)}/>'
+        f'<path d="M14,13H24V19Q24,25 19,28Q14,25 14,19Z" fill="{c["lavender"]}" stroke="{c["base"]}" stroke-width="1.6"/>')
+    # Firefox: the orange fox round the purple globe (Simple Icons mark)
+    I["firefox"] = (f'<circle cx="33" cy="34" r="17" fill="{c["mauve"]}"/>' + mark("firefoxbrowser", c["peach"], 54))
+    # Calibre: the row of books
+    I["calibre"] = (
+        f'<rect x="10" y="8" width="13" height="50" rx="1.5" fill="{deep("peach", .55)}"/>'
+        f'<path d="M12.5,14H20.5M12.5,51H20.5" {stroke(c["yellow"], 1.6)}/><path d="M16.5,20V44" {stroke(c["yellow"], 2.2)}/>'
+        f'<rect x="24.5" y="14" width="9" height="44" rx="1.5" fill="{N["overlay1"]}"/>'
+        f'<rect x="35" y="11" width="8" height="46" rx="1.5" fill="{c["yellow"]}" transform="rotate(-8 39 57)"/>'
+        f'<rect x="45" y="17" width="8" height="40" rx="1.5" fill="{c["blue"]}" transform="rotate(-14 49 57)"/>'
+        f'<path d="M47.5,19V30L49.5,28L51.5,30V19" fill="{deep("blue", .3)}" transform="rotate(-14 49 57)"/>')
+    # Virtual Machine Manager: the red V and the grey M
+    I["virtmanager"] = (
+        f'<path d="M6,20H14L20,39L26,20H34L24,47H16Z" fill="{c["maroon"]}"/>'
+        f'<path d="M29,47L35,20H42L46,34L50,20H58V47H52V32L47.5,44H44.5L40,32L36,47Z" fill="{N["overlay2"] if "overlay2" in N else N["overlay1"]}"/>')
     return {k: f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">{v}</svg>' for k, v in I.items()}
