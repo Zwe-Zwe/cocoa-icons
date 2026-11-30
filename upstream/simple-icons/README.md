@@ -6,7 +6,7 @@ released under **CC0 1.0** (public domain dedication,
 https://creativecommons.org/publicdomain/zero/1.0/).
 
 `src/apps.py` draws app icons on the marks' exact geometry, so each one keeps
-its original logo; every `.svg` here is used by one icon (`googlechrome` serves
+its original logo (`src/glyphs.py` also scales a few onto its 16-unit tile grid); every `.svg` here is used by one icon (`googlechrome` serves
 Chromium too, which shares its geometry). Files are unchanged from Simple
 Icons (24-unit grid, one path each).
 

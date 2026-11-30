@@ -6,11 +6,23 @@ renderer. A glyph is a list of (path_d, evenodd) tuples; each tuple becomes one
 <path>. Holes are made with evenodd inside a single path.
 """
 from math import cos, sin, radians, atan2, hypot, pi
+import re
 
 
 def f(v):
     s = f"{v:.3f}".rstrip("0").rstrip(".")
     return "0" if s in ("-0", "") else s
+
+
+def si_path(name):
+    """Path of upstream/simple-icons/<name>.svg scaled from 24 to the 16 grid
+    (Simple Icons paths use no arcs, so every number scales the same)."""
+    import os
+    here = os.path.dirname(os.path.abspath(__file__))
+    svg = open(os.path.join(here, "..", "upstream", "simple-icons", name + ".svg")).read()
+    d = re.search(r'\sd="([^"]+)"', svg).group(1)
+    num = r"-?(?:\d+\.?\d*|\.\d+)(?:e-?\d+)?"
+    return re.sub(num, lambda m: " " + f(float(m.group()) * 16 / 24), d)
 
 
 # ---------------------------------------------------------------- primitives
@@ -308,13 +320,8 @@ def _():
 
 @app("claude-desktop", "#e08a68", "#c15f3c")
 def _():
-    g = [(circle(8, 8, 1.7), False)]
-    for i in range(12):
-        a = i * 30 + 8
-        L = 6.9 if i % 2 == 0 else 5.4
-        x1, y1 = pt(8, 8, 1.2, a); x2, y2 = pt(8, 8, L, a)
-        g.append((cap(x1, y1, x2, y2, 1.45 if i % 2 == 0 else 1.25), False))
-    return g
+    # the official Claude mark (Simple Icons, CC0), scaled from its 24 grid
+    return [(si_path("claude"), False)]
 
 
 @app("com.github.johnfactotum.Foliate", "#5fb07a", "#2f7a4c")

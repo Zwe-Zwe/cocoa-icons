@@ -26,6 +26,8 @@ colour schemes.
   `tools/sheet.py` renders review sheets, attached to every CI run.
 - Every tile glyph is measured and scaled to the same visual size, so small
   glyphs (Obsidian, foot, KRDC, Deluge) no longer look shrunken.
+- The Claude desktop app tile now uses the app's real logo (Simple Icons mark)
+  instead of a generic starburst.
 - CachyOS: the Hello and Cachy-Update app icons are now CachyOS's original
   artwork, unchanged, and the one-colour CachyOS glyphs (menus, tray, symbolic)
   use the logo's exact outline instead of a redrawn C.
