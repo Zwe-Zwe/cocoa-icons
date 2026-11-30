@@ -16,7 +16,7 @@ copies, everything else links into Base (which must be installed next to them).
 
 Only folders carrying the marker file are ever deleted.
 """
-import argparse, os, re, shutil, sys
+import argparse, glob, os, re, shutil, sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(ROOT, "build")                       # generated themes (git-ignored)
@@ -470,6 +470,46 @@ MIME_PAGE_SMALL = ('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="1
 MIME_SKIP = re.compile(r"^(inode|x-content)-|^x-cocoa-page-")
 
 
+# Names that are folders, not apps: upstream also links them under apps/, and
+# apps/ is searched before places/, so its blue monitor replaced the Desktop folder.
+# Only the links go: the files they point at (desktop.svg is the display-settings
+# icon many app names link to) stay.
+PLACE_ONLY = ["user-desktop", "folder-remote", "network-workgroup"]
+
+
+# The Desktop folder: upstream draws it as a monitor tile; Cocoa gives it the
+# folder every other place uses, with a monitor glyph in the same outline style
+# as the Documents page (a screen with a panel strip, on a stand).
+DESKTOP_GLYPH = ("M80 100c-4.4 0-8 3.6-8 8v64c0 4.4 3.6 8 8 8h40v16h-16c-2.7 0-4.8 2.1-4.8 4.8S101.3 205.6 104 205.6"
+                 "h48c2.7 0 4.8-2.1 4.8-4.8S154.7 196 152 196h-16v-16h40c4.4 0 8-3.6 8-8v-64c0-4.4-3.6-8-8-8H80z"
+                 "m0 4.8h96c1.8 0 3.2 1.4 3.2 3.2v52H76.8v-52c0-1.8 1.4-3.2 3.2-3.2z")
+
+
+def desktop_folder(dst):
+    src = os.path.join(dst, "places", "64", "folder-oomox-documents.svg")
+    out = os.path.join(dst, "places", "64", "user-oomox-desktop.svg")
+    if not os.path.exists(src):
+        return
+    s = open(src, encoding="utf-8").read()
+    i = s.rfind("<g fill=")
+    s = s[:i] + f'<g fill="{UPSTREAM_ACCENT}">\n  <path fill-rule="evenodd" d="{DESKTOP_GLYPH}"/>\n </g>\n</svg>\n'
+    if os.path.lexists(out):
+        os.remove(out)
+    open(out, "w", encoding="utf-8").write(s)
+
+
+def drop_app_shadows(dst):
+    n = 0
+    for d in glob.glob(os.path.join(dst, "apps", "*")):
+        for name in PLACE_ONLY:
+            for suffix in ("", "-symbolic"):
+                p = os.path.join(d, f"{name}{suffix}.svg")
+                if os.path.islink(p):
+                    os.remove(p)
+                    n += 1
+    log(f"places: {n} app links to folder names removed")
+
+
 def build_mime_pages(dst, rep):
     acc = re.compile(re.escape(UPSTREAM_ACCENT), re.I)
     glyph_cache, counts = {}, {}
@@ -496,6 +536,9 @@ def build_mime_pages(dst, rep):
     # in mimetypes/64 (also serves 32/48) and mimetypes/16 (also 22/24).
     listed = [l.strip() for l in open(os.path.join(ROOT, "src", "mime_icons.txt"), encoding="utf-8")
               if l.strip() and not l.startswith("#")]
+    # a places name (user-home, folder, ...) must never become a file page: mimetypes/
+    # is searched before places/, so the page would replace the folder in Dolphin
+    place_names = {n[:-4] for _, _, fs in os.walk(os.path.join(dst, "places")) for n in fs if n.endswith(".svg")}
     for size, tpl, sc, cy in (("64", MIME_PAGE, 2.35, 36.5), ("16", MIME_PAGE_SMALL, 0.72, 9.5)):
         D = os.path.join(dst, "mimetypes", size)
         names = {n[:-4] for n in os.listdir(D) if n.endswith(".svg")} | set(listed)
@@ -504,6 +547,10 @@ def build_mime_pages(dst, rep):
             if MIME_SKIP.search(key):
                 continue
             p = os.path.join(D, key + ".svg")
+            if key in place_names:
+                if os.path.lexists(p):
+                    os.remove(p)
+                continue
             cat, gname, col = MIME_DEFAULT
             for c, rx, g, cl in MIME_RULES:
                 if re.search(rx, key.lower()):
@@ -870,6 +917,8 @@ def build_base(src):
     build_device_tiles(dst, rep)
     build_folder_colours(dst, rep)
     build_mime_pages(dst, rep)
+    drop_app_shadows(dst)
+    desktop_folder(dst)
     build_app_icons(dst, "mocha", rep)
     normalise_sizes(dst)
     pin_classes(dst)

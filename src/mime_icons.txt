@@ -727,7 +727,6 @@ audio-x-xmf
 chemical-x-pdb
 emblem-mail
 emblem-symbolic-link
-folder
 font-collection
 font-otf
 font-ttf
@@ -1074,7 +1073,6 @@ text-x-vhdl
 text-x-vpy
 text-x-xmi
 text-x-xslfo
-user-home
 video-3gpp
 video-3gpp2
 video-annodex
