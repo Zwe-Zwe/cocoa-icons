@@ -4,8 +4,9 @@
 # One archive per theme, each holding that theme plus the bases it links into
 # (Cocoa-Base, and Cocoa-<Flavour>-Base for Macchiato/Frappe/Latte) and its
 # cursor theme (Cocoa-Mauve-Cursors, ...) when built, one archive with
-# everything built, and SHA256SUMS.
-# Extract any of them straight into ~/.local/share/icons.
+# every icon and cursor theme built, one with the window decorations, and SHA256SUMS.
+# Extract the icon archives into ~/.local/share/icons (cursor themes go to
+# ~/.icons) and the decorations into ~/.local/share/aurorae/themes.
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
 build="$here/build"
@@ -30,10 +31,10 @@ pack() {  # pack OUT.tar.xz DIR...
 }
 
 rm -rf "$dist"; mkdir -p "$dist"
-themes=() bases=() cursors=()
+themes=() bases=() cursors=() decos=()
 for d in "$build/$prefix"-*/; do
   n=$(basename "$d")
-  case "$n" in *-Base) [ "$n" = "$prefix-Base" ] || bases+=("$n") ;; *-Cursors) cursors+=("$n") ;; *) themes+=("$n") ;; esac
+  case "$n" in *-Base) [ "$n" = "$prefix-Base" ] || bases+=("$n") ;; *-Cursors) cursors+=("$n") ;; *-Decoration) decos+=("$n") ;; *) themes+=("$n") ;; esac
 done
 [ ${#themes[@]} -gt 0 ] || { echo "no accent themes built"; exit 1; }
 
@@ -50,4 +51,5 @@ for n in "${themes[@]}"; do
   pack "$n-$version.tar.xz" "${need[@]}" "$n"
 done
 pack "$prefix-All-$version.tar.xz" "$prefix-Base" "${bases[@]}" "${themes[@]}" ${cursors[@]+"${cursors[@]}"}
+[ ${#decos[@]} -gt 0 ] && pack "$prefix-Decorations-$version.tar.xz" "${decos[@]}"
 (cd "$dist" && sha256sum -- *.tar.xz > SHA256SUMS)

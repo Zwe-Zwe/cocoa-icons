@@ -1180,6 +1180,23 @@ def build_cursors(accent, flavour="mocha"):
     log(f"{name}: {len(by)} cursors x {len(CURSOR_SIZES)} sizes, {n_links} name links")
 
 
+def build_decoration(flavour="mocha"):
+    """Cocoa(-<Flavour>)-Decoration: the Aurorae window decoration (src/decoration.py),
+    one per flavour; it uses no accent colour."""
+    import decoration
+    pal = PALETTES[flavour]
+    name = theme_name("Decoration", flavour)
+    dst = os.path.join(OUT, name)
+    safe_rmtree(dst)
+    os.makedirs(dst)
+    open(os.path.join(dst, MARK), "w").write(f"decoration {flavour}\n")
+    fl = FLAVOUR_TITLES[flavour]
+    disp = DISPLAY if flavour == "mocha" else f"{DISPLAY} {fl}"
+    for fn, text in decoration.files(pal, name, disp, f"Minimal Catppuccin {fl} window decoration").items():
+        open(os.path.join(dst, fn), "w").write(text)
+    log(f"{name}: Aurorae decoration")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("step", choices=["base", "variants", "all"])
@@ -1189,6 +1206,7 @@ def main():
     ap.add_argument("--flavours", default="mocha",
                     help=f"comma list or 'all' (choices: {', '.join(PALETTES)}; default mocha)")
     ap.add_argument("--no-cursors", action="store_true", help="skip the cursor themes")
+    ap.add_argument("--no-decoration", action="store_true", help="skip the window decorations")
     a = ap.parse_args()
     accents = list(MOCHA) if a.accents == "all" else [x.strip().lower() for x in a.accents.split(",")]
     flavours = list(PALETTES) if a.flavours == "all" else [x.strip().lower() for x in a.flavours.split(",")]
@@ -1205,6 +1223,8 @@ def main():
         for fl in flavours:
             if fl != "mocha":
                 build_flavour_base(fl)
+            if not a.no_decoration:
+                build_decoration(fl)
             for x in accents:
                 build_variant(x, fl)
                 if not a.no_cursors:

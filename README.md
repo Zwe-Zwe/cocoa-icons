@@ -5,7 +5,7 @@ palette. Every app icon is a dark tile with an accent glyph, folders and file
 types share the same style, the tray follows the accent, and the battery icon
 shows the real level. Comes in Mocha, Macchiato, Frappé and the light Latte,
 each with all 14 accents, plus a matching KDE colour scheme and cursor theme
-for every one.
+for every one and a minimal window decoration per flavour.
 
 ![preview](docs/preview.png)
 
@@ -27,7 +27,9 @@ tar -xf Cocoa-Mauve-*.tar.xz -C ~/.local/share/icons
 
 Then pick it in System Settings > Colors & Themes > Icons. The archive also
 holds the matching cursor theme: move `Cocoa-*-Cursors` into `~/.icons` (Plasma's
-cursor list reads that folder) and pick it under Pointers.
+cursor list reads that folder) and pick it under Pointers. The window
+decorations come as a separate `Cocoa-Decorations` archive: extract it into
+`~/.local/share/aurorae/themes` and pick Cocoa under Window Decorations.
 
 | Folder | Shows up as | Accent |
 |---|---|---|
@@ -52,7 +54,7 @@ Requirements: Python 3.12+, Pillow, `rsvg-convert` (librsvg).
 ./build.py variants --accents teal,sky  # more accents ('all' for all 14)
 ./build.py variants --flavours latte,frappe --accents mauve      # other flavours ('all')
 ./install.sh                            # copy every built theme into ~/.local/share/icons
-./install.sh mauve frappe-blue          # or: just these, with their bases and cursors
+./install.sh mauve frappe-blue          # or: just these, with their bases, cursors and decoration
 ```
 
 ## Features
@@ -106,6 +108,11 @@ Requirements: Python 3.12+, Pillow, `rsvg-convert` (librsvg).
   Volantes Cursors, GPL-2.0) recoloured to that accent and flavour. 46
   cursors and 74 alternative names, as SVG cursors (sharp at any scale in
   Plasma 6) and Xcursor files at 24–96 px, including 37 px for 1.55 scaling.
+- **Window decoration.** An Aurorae theme per flavour (`Cocoa-Decoration`,
+  `Cocoa-Latte-Decoration`, …): a 36 px Mantle title bar with tight 3 px top
+  corners and a 1 px edge, the title left-aligned after the app icon, and
+  buttons drawn as thin glyphs with no shapes. A small plate shows on hover
+  (Red for close). Inactive windows step down to Crust and Overlay0.
 - **Fallbacks.** Missing icons come from Papirus-Dark, then breeze-dark, then
   hicolor.
 
@@ -140,6 +147,7 @@ src/squircle-template.svg  the 64px tile
 src/color-scheme-template.colors  KDE colour scheme template (Mocha)
 upstream/                vendored upstream theme snapshot (see upstream/README.md)
 upstream/catppuccin-cursors/  vendored Catppuccin cursors (GPL-2.0), recoloured per accent
+src/decoration.py        the Aurorae window decoration generator
 extras/color-schemes/    matching KDE colour schemes (56)
 tools/audit.py           lists installed apps without a Cocoa tile
 tools/sheet.py           renders review sheets (apps, devices, folders, ...) into docs/sheets
