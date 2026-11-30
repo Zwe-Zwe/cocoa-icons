@@ -60,14 +60,16 @@ Requirements: Python 3.12+, Pillow, `rsvg-convert` (librsvg).
 
 ## Features
 
-- **Apps drawn on their originals.** About 50 popular apps (kitty, Firefox,
-  Brave, Chromium, Thunderbird, Telegram, Spotify, Steam, OBS, Zed, Bitwarden,
-  ChatGPT, the KDE core apps, ...) keep their
+- **Apps drawn on their originals.** About 140 apps (kitty, Firefox, Chrome,
+  Brave, VS Code, Discord, Slack, Telegram, Signal, Spotify, Steam, OBS, GIMP,
+  Krita, Blender, VLC, Obsidian, LibreOffice, Zed, Bitwarden, ChatGPT, the KDE
+  core apps, the CachyOS tools, ...) keep their
   original icon: its shape (a circle, a square, a shield, or no plate when the
   original has none), its logo and its brand hue mapped to the nearest
   Catppuccin colour, drawn flat on one 64-unit grid (`src/apps.py`). Logos come
   from [Simple Icons](https://simpleicons.org) where it has the exact mark. They
-  keep their brand colours in every accent and follow each flavour.
+  keep their brand colours in every accent, follow each flavour, and look the
+  same at every size (16 px menus and sidebars as well as 64 px launchers).
 - **One tile style for the rest.** Other 64px app icons (launcher, dock, Alt+Tab) are a
   Catppuccin surface tile with an accent glyph: about 580 icon names in all, covering
   popular apps like VS Code, Discord, OBS, GIMP, Krita, Blender, VLC, Chrome,
@@ -75,7 +77,7 @@ Requirements: Python 3.12+, Pillow, `rsvg-convert` (librsvg).
   theme (Claude, Cider, Zen, Helium, Zed, Ghostty, WezTerm, GIMP, Obsidian,
   Strata, the Craft apps, CachyOS tools, ...); the apps in `src/tile_apps.txt` get their upstream
   one-colour glyph on the same tile. Every glyph is measured and scaled to the
-  same visual size. Run `tools/audit.py` to see which of your apps still lack a
+  same visual size. Run `tools/audit.py` to see which of your apps are still on a
   tile.
 - **Places and devices.** Drives, discs, phones, cameras, keyboards, printers
   and the other device icons, plus Trash, are the same tile with an accent
@@ -160,7 +162,7 @@ upstream/simple-icons/   vendored Simple Icons brand marks (CC0)
 upstream/catppuccin-cursors/  vendored Catppuccin cursors (GPL-2.0), recoloured per accent
 src/decoration.py        the Aurorae window decoration generator
 extras/color-schemes/    matching KDE colour schemes (56)
-tools/audit.py           lists installed apps without a Cocoa tile
+tools/audit.py           lists installed apps by style (original, tile, missing)
 tools/sheet.py           renders review sheets (apps, devices, folders, ...) into docs/sheets
 tools/color-schemes.py   writes extras/color-schemes
 tools/preview.py         renders docs/preview.png from ./build

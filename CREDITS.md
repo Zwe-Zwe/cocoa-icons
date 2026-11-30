@@ -37,9 +37,9 @@ copied into every built cursor theme). Authors: see
 
 ## Brand marks (`upstream/simple-icons/`)
 
-Some app icons (Steam, Zed, Thunderbird, Telegram, Viber, Spotify, Bitwarden,
-ChatGPT, Brave, Chromium, Firefox, LibreWolf, Mullvad, qBittorrent, Kdenlive,
-OBS Studio, Kodi)
+Many app icons (Steam, Zed, Firefox, Chrome, Discord, Slack, Signal, GIMP, Krita,
+Blender, VLC, Obsidian, LibreOffice, OBS Studio and others; see
+`upstream/simple-icons/`)
 are drawn on the one-colour marks from [Simple Icons](https://simpleicons.org),
 released under **CC0 1.0**. The logos remain trademarks of their owners and are
 used only to show which app an icon opens.

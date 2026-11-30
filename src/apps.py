@@ -11,7 +11,7 @@ mark; the rest are drawn here after the original.
 
 icons(pal, night) -> {key: svg}; NAMES maps each key to the icon names it serves.
 """
-import os, re
+import math, os, re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SI = os.path.join(ROOT, "upstream", "simple-icons")
@@ -70,6 +70,101 @@ NAMES = {
     "firefox": ["firefox", "org.mozilla.firefox"],
     "calibre": ["calibre-gui", "calibre"],
     "virtmanager": ["virt-manager", "org.virt_manager.virt-manager"],
+    # batch 3: the rest of the apps installed here
+    "outline": ["@outlineserver_manager", "outline-manager"],
+    "gitkraken": ["gitkraken", "com.axosoft.GitKraken"],
+    "vim": ["gvim", "vim"],
+    "neovim": ["nvim", "neovim"],
+    "helix": ["helix", "com.helix_editor.Helix"],
+    "lo-start": ["libreoffice-startcenter", "libreoffice-main", "libreoffice", "org.libreoffice.LibreOffice"],
+    "lo-writer": ["libreoffice-writer"],
+    "lo-calc": ["libreoffice-calc"],
+    "lo-impress": ["libreoffice-impress"],
+    "lo-draw": ["libreoffice-draw"],
+    "lo-base": ["libreoffice-base"],
+    "lo-math": ["libreoffice-math"],
+    "mpv": ["mpv", "io.mpv.Mpv"],
+    "nvidia": ["nvidia-settings"],
+    "onlyoffice": ["onlyoffice-desktopeditors", "org.onlyoffice.desktopeditors", "asc-de-main"],
+    "signal": ["signal-desktop", "org.signal.Signal", "signal"],
+    "stremio": ["smartcode-stremio", "com.stremio.Stremio", "stremio"],
+    "zotero": ["zotero", "org.zotero.Zotero"],
+    "jetbrains": ["jetbrains-toolbox"],
+    "androidstudio": ["android-studio", "androidstudio", "com.google.AndroidStudio"],
+    "qt": ["designer", "linguist", "assistant", "qdbusviewer", "QtProject-designer", "QtProject-linguist", "QtProject-assistant"],
+    "kdeconnect": ["kdeconnect", "org.kde.kdeconnect.app", "org.kde.kdeconnect"],
+    "vscode": ["vscode", "code", "com.visualstudio.code", "visual-studio-code"],
+    # batch 4: popular apps
+    "discord": ["discord", "com.discordapp.Discord"],
+    "gimp": ["gimp", "org.gimp.GIMP"],
+    "krita": ["krita", "org.kde.krita"],
+    "blender": ["blender", "org.blender.Blender"],
+    "vlc": ["vlc", "org.videolan.VLC"],
+    "obsidian": ["obsidian", "md.obsidian.Obsidian"],
+    "inkscape": ["inkscape", "org.inkscape.Inkscape"],
+    "chrome": ["google-chrome", "com.google.Chrome", "google-chrome-stable"],
+    "slack": ["slack", "com.slack.Slack"],
+    "zoom": ["Zoom", "zoom", "us.zoom.Zoom"],
+    "audacity": ["audacity", "org.audacityteam.Audacity"],
+    "element": ["element-desktop", "im.riot.Riot", "element"],
+    "godot": ["godot", "org.godotengine.Godot"],
+    "keepassxc": ["keepassxc", "org.keepassxc.KeePassXC"],
+    "protonvpn": ["proton-vpn-logo", "protonvpn", "com.protonvpn.www"],
+    "nextcloud": ["Nextcloud", "nextcloud", "com.nextcloud.desktopclient.nextcloud"],
+    "syncthing": ["syncthing", "syncthing-gtk", "me.kozec.syncthingtk"],
+    "lutris": ["lutris", "net.lutris.Lutris"],
+    "whatsapp": ["com.rtosta.zapzap", "zapzap", "whatsapp", "whatsapp-desktop"],
+    "notion": ["notion", "notion-app", "notion-desktop"],
+    "postman": ["postman", "com.getpostman.Postman"],
+    "joplin": ["joplin", "net.cozic.joplin_desktop"],
+    "anki": ["anki", "net.ankiweb.Anki"],
+    "retroarch": ["retroarch", "org.libretro.RetroArch"],
+    "vivaldi": ["vivaldi", "vivaldi-stable", "com.vivaldi.Vivaldi"],
+    "opera": ["opera", "com.opera.Opera"],
+    "torbrowser": ["torbrowser", "org.torproject.torbrowser-launcher", "tor-browser"],
+    # batch 3b: the smaller apps installed here
+    "artcraft": ["ai.storyteller.artcraft-launcher"],
+    "craft-anything": ["ai.storyteller.craft-anything", "craft-anything"],
+    "deckcraft": ["ai.storyteller.deckcraft", "deckcraft"],
+    "gridcraft": ["ai.storyteller.gridcraft", "gridcraft"],
+    "pdfcraft": ["ai.storyteller.pdfcraft", "pdfcraft"],
+    "wordcraft": ["ai.storyteller.wordcraft", "wordcraft"],
+    "geteduroam": ["app.eduroam.geteduroam"],
+    "btop": ["btop"],
+    "btrfs-assistant": ["btrfs-assistant"],
+    "cachy-update": ["cachy-update-blue", "cachy-update", "arch-update"],
+    "cachyos-pi": ["cachyos-pi"],
+    "cachyos-hello": ["org.cachyos.hello", "cachyos-hello"],
+    "cachyos-kernel": ["org.cachyos.KernelManager"],
+    "cachyos-scx": ["org.cachyos.scx-manager"],
+    "cmake": ["CMakeSetup", "cmake-gui"],
+    "pdfarranger": ["com.github.jeromerobert.pdfarranger", "pdfarranger"],
+    "foliate": ["com.github.johnfactotum.Foliate", "foliate"],
+    "haruna": ["haruna", "org.kde.haruna"],
+    "hwinfo": ["hwinfo"],
+    "amberol": ["io.bassi.Amberol", "amberol"],
+    "resonance": ["io.github.db_mobile.resonance"],
+    "bazaar": ["io.github.kolunmi.Bazaar"],
+    "hightide": ["io.github.nokse22.high-tide"],
+    "strata": ["io.github.zwezwe.Strata"],
+    "java": ["java27-openjdk", "java", "openjdk"],
+    "kmenuedit": ["kmenuedit", "org.kde.kmenuedit"],
+    "kwalletmanager": ["kwalletmanager", "org.kde.kwalletmanager", "kwalletmanager2"],
+    "partitionmanager": ["partitionmanager", "org.kde.partitionmanager"],
+    "librepods": ["librepods"],
+    "localsend": ["localsend", "org.localsend.localsend_app"],
+    "micro": ["micro"],
+    "mkvtoolnix": ["mkvtoolnix-gui", "org.bunkus.mkvtoolnix-gui"],
+    "meld": ["org.gnome.Meld", "meld"],
+    "nicotine": ["org.nicotine_plus.Nicotine", "nicotine-plus"],
+    "pavucontrol": ["org.pulseaudio.pavucontrol", "pavucontrol", "multimedia-volume-control"],
+    "qutebrowser": ["qutebrowser", "org.qutebrowser.qutebrowser"],
+    "qwertea": ["qwertea"],
+    "shelly": ["shelly"],
+    "spek": ["spek"],
+    "virt-viewer": ["virt-viewer"],
+    "webapp-manager": ["webapp-manager"],
+    "yazi": ["yazi"],
 }
 
 
@@ -355,4 +450,196 @@ def icons(c, night):
     I["virtmanager"] = (
         f'<path d="M6,20H14L20,39L26,20H34L24,47H16Z" fill="{c["maroon"]}"/>'
         f'<path d="M29,47L35,20H42L46,34L50,20H58V47H52V32L47.5,44H44.5L40,32L36,47Z" fill="{N["overlay2"] if "overlay2" in N else N["overlay1"]}"/>')
-    return {k: f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">{v}</svg>' for k, v in I.items()}
+    # ---------------------------------------------------------------- batches 3 and 4
+    # patterns: a Simple Icons mark alone, on a dark under-disc (its cut-outs read dark,
+    # like the originals' white marks on pastel), or on a plate in the brand colour
+    under = lambda r=25: f'<circle cx="32" cy="32" r="{r}" fill="{c["base"]}"/>'
+    sq = lambda col, rx=12: f'<rect x="6" y="6" width="52" height="52" rx="{rx}" fill="{col}"/>'
+    def bands(name, cols, size=54):
+        """one mark in horizontal colour bands [(y_top, colour), ...]"""
+        out, ys = "", [y for y, _ in cols] + [64]
+        for i, (y, col) in enumerate(cols):
+            cid = f"b{name}{i}"
+            out += (f'<clipPath id="{cid}"><rect x="0" y="{y}" width="64" height="{ys[i + 1] - y}"/></clipPath>'
+                    f'<g clip-path="url(#{cid})">{mark(name, col, size)}</g>')
+        return out
+    def wedges(name, parts, size=54, pre=""):
+        """one mark coloured by polygons [(points, colour), ...]"""
+        out = ""
+        for i, (pts, col) in enumerate(parts):
+            cid = f"w{name}{i}"
+            out += f'<clipPath id="{cid}"><path d="{pts}"/></clipPath><g clip-path="url(#{cid})">{mark(name, col, size)}</g>'
+        return pre + out
+    I["outline"] = sq(c["teal"]) + mark("outline", c["base"], 34)
+    I["gitkraken"] = f'<circle cx="32" cy="32" r="26" fill="{N["crust"]}"/>' + mark("gitkraken", c["teal"], 42)
+    I["vim"] = mark("vim", c["green"], 54)
+    I["neovim"] = mark("neovim", c["green"], 52)
+    I["helix"] = mark("helix", c["mauve"], 50)
+    doc = f'<rect x="17" y="15" width="29" height="40" fill="{c["base"]}"/>'
+    I["lo-start"] = f'<rect x="17" y="15" width="29" height="40" fill="{paper}"/>' + mark("libreoffice", c["text"] if not light else N["surface2"], 54)
+    I["lo-writer"] = doc + mark("libreofficewriter", c["blue"], 54)
+    I["lo-calc"] = doc + mark("libreofficecalc", c["green"], 54)
+    I["lo-impress"] = doc + mark("libreofficeimpress", c["peach"], 54)
+    I["lo-draw"] = doc + mark("libreofficedraw", c["yellow"], 54)
+    I["lo-base"] = doc + mark("libreofficebase", c["mauve"], 54)
+    I["lo-math"] = doc + mark("libreofficemath", c["red"], 54)
+    I["mpv"] = under() + mark("mpv", c["mauve"], 54)
+    I["nvidia"] = mark("nvidia", c["green"], 54)
+    I["onlyoffice"] = bands("onlyoffice", [(0, c["sapphire"]), (27, c["green"]), (37, c["red"])], 50)
+    I["signal"] = sq(c["blue"], 13) + mark("signal", c["base"], 38)
+    I["stremio"] = f'<path d="M32,18L46,32L32,46L18,32Z" fill="{c["base"]}"/>' + mark("stremio", c["mauve"], 54)
+    I["zotero"] = sq(c["red"]) + mark("zotero", c["base"], 30)
+    I["jetbrains"] = f'<rect x="11" y="11" width="42" height="42" fill="{paper}"/>' + mark("jetbrains", N["crust"], 46)
+    I["androidstudio"] = mark("androidstudio", c["green"], 54)
+    I["qt"] = f'<rect x="12" y="16" width="40" height="30" fill="{c["base"]}"/>' + mark("qt", c["green"], 52)
+    I["kdeconnect"] = (
+        sq(c["blue"]) + f'<rect x="23" y="14" width="18" height="34" rx="4" fill="{c["base"]}"/>'
+        f'<rect x="26" y="18" width="12" height="22" rx="1.5" fill="{c["blue"]}"/><circle cx="32" cy="44" r="1.8" fill="{c["blue"]}"/>'
+        f'<path d="M17,24A14,14 0 0 0 17,38M47,24A14,14 0 0 1 47,38" {stroke(c["base"], 2.6)}/>')
+    I["vscode"] = (
+        f'<path d="M45,6L57,12V52L45,58L20,36L10,44L6,41V23L10,20L20,28Z M45,21L32,32L45,43Z" fill="{c["blue"]}" fill-rule="evenodd"/>'
+        f'<path d="M45,6L57,12V52L45,58Z" fill="{deep("blue", .22)}"/>')
+    I["discord"] = sq(c["lavender"], 14) + mark("discord", c["base"], 36)
+    I["gimp"] = mark("gimp", c["peach"], 54)
+    I["krita"] = under(24) + mark("krita", c["pink"], 54)
+    I["blender"] = f'<circle cx="38" cy="35" r="6" fill="{c["sapphire"]}"/>' + mark("blender", c["peach"], 54)
+    I["vlc"] = f'<path d="M24,22L40,22L47,52L17,52Z" fill="{paper}"/>' + mark("vlcmediaplayer", c["peach"], 54)
+    I["obsidian"] = mark("obsidian", c["mauve"], 54)
+    I["inkscape"] = f'<path d="M24,18L40,18L50,32L14,32Z" fill="{c["base"]}"/>' + mark("inkscape", c["text"], 54)
+    I["chrome"] = wedges("googlechrome", [("M32,32L-20,2L-20,-30L84,-30L84,2Z", c["red"]), ("M32,32L84,2L84,92L32,92Z", c["yellow"]),
+                                          ("M32,32L32,92L-20,92L-20,2Z", c["green"])], 54, under()) + f'<circle cx="32" cy="32" r="9.6" fill="{c["blue"]}"/>'
+    I["slack"] = wedges("slack", [("M0,0H32V32H0Z", c["sky"]), ("M32,0H64V32H32Z", c["green"]),
+                                  ("M32,32H64V64H32Z", c["yellow"]), ("M0,32H32V64H0Z", c["red"])], 50)
+    I["zoom"] = (sq(c["blue"], 14) + f'<rect x="15" y="23" width="25" height="18" rx="4" fill="{c["base"]}"/>'
+                 f'<path d="M42,29L50,24V40L42,35Z" fill="{c["base"]}" stroke="{c["base"]}" stroke-width="1.5" stroke-linejoin="round"/>')
+    I["audacity"] = mark("audacity", c["blue"], 54)
+    I["element"] = under() + mark("element", c["green"], 54)
+    I["godot"] = f'<rect x="16" y="22" width="32" height="26" fill="{c["base"]}"/>' + mark("godotengine", c["blue"], 54)
+    I["keepassxc"] = under() + mark("keepassxc", c["green"], 54)
+    I["protonvpn"] = mark("protonvpn", c["mauve"], 52)
+    I["nextcloud"] = f'<circle cx="32" cy="32" r="27" fill="{c["blue"]}"/>' + mark("nextcloud", c["base"], 40)
+    I["syncthing"] = under() + mark("syncthing", c["sapphire"], 54)
+    I["lutris"] = under(24) + mark("lutris", c["peach"], 54)
+    I["whatsapp"] = under(22) + mark("whatsapp", c["green"], 54)
+    I["notion"] = f'<rect x="12" y="11" width="40" height="42" fill="{paper}"/>' + mark("notion", N["crust"], 50)
+    I["postman"] = under() + mark("postman", c["peach"], 54)
+    I["joplin"] = sq(c["blue"]) + mark("joplin", c["base"], 32)
+    I["anki"] = sq(c["sapphire"]) + mark("anki", c["base"], 38)
+    I["retroarch"] = sq(N["crust"]) + mark("retroarch", N["text"], 40)
+    I["vivaldi"] = f'<rect x="10" y="10" width="44" height="44" rx="10" fill="{c["base"]}"/>' + mark("vivaldi", c["red"], 54)
+    I["opera"] = mark("opera", c["red"], 54)
+    I["torbrowser"] = under() + mark("torbrowser", c["mauve"], 54)
+    # ---------------------------------------------------------------- batch 3b
+    # the Craft apps: the coloured squares with their own pictures
+    I["artcraft"] = f'<path d="M12,50L29,12H38L52,50H43L33,24L26,39H37L40,50Z" fill="{c["blue"]}"/>'
+    I["craft-anything"] = (sq(c["blue"], 13) +
+        f'<path d="M14,52C14,36 21,24 34,21C41,19.5 47,22 53,28L45,30.5C47,37 45,45 38,52Z" fill="{N["crust"]}"/>'
+        f'<circle cx="38" cy="28" r="2.2" fill="{paper}"/><path d="M45,30.5L53,28" {stroke(N["surface2"], 1.6)}/>')
+    I["deckcraft"] = (sq(c["peach"], 13) + f'<rect x="15" y="15" width="34" height="24" rx="2" fill="{paper}"/>'
+        f'<path d="M22,34V28M28,34V24M34,34V27" {stroke(c["red"], 3.4)}/>'
+        f'<circle cx="41" cy="22.5" r="2.4" fill="{c["red"]}"/><path d="M32,39V49M25,49H39" {stroke(c["base"], 2.6)}/>')
+    I["gridcraft"] = (sq(c["green"], 13) + f'<rect x="17" y="13" width="30" height="38" rx="2" fill="{paper}" transform="rotate(-6 32 32)"/>'
+        f'<path d="M21,22H43M21,29H43M21,36H43M21,43H43M29,17V47M37,17V47" {stroke(ink(.45), 1.4)} transform="rotate(-6 32 32)"/>')
+    I["pdfcraft"] = (sq(c["red"], 13) + f'<circle cx="32" cy="33" r="18" fill="{paper}"/>'
+        + "".join(f'<circle cx="{32 + 17 * math.cos(a * 0.5236):.1f}" cy="{33 + 17 * math.sin(a * 0.5236):.1f}" r="4" fill="{paper}"/>' for a in range(12))
+        + f'<circle cx="32" cy="35" r="10.5" fill="{mix(c["yellow"], paper, .45)}"/>'
+        f'<circle cx="28" cy="32" r="1.6" fill="{N["crust"]}"/><circle cx="36" cy="32" r="1.6" fill="{N["crust"]}"/>'
+        f'<path d="M29.5,38H34.5L32,41Z" fill="{N["crust"]}"/>')
+    I["wordcraft"] = (sq(c["blue"], 13) + f'<rect x="16" y="12" width="26" height="36" rx="2" fill="{paper}"/>'
+        f'<path d="M21,20H37M21,26H37M21,32H33M21,38H30" {stroke(ink(.45), 2)}/>'
+        f'<path d="M48,24L33,45L31,51L37,47L52,27Z" fill="{N["crust"]}"/>')
+    I["geteduroam"] = "".join(
+        f'<path d="M32,{54 - i * 3}C{14 + i * 3},{40 - i},{8 + i * 3},{30 - i},{8 + i * 3},{22}A{10 - i * 1.4},{10 - i * 1.4} 0 0 1 32,{17 + i * 2}'
+        f'A{10 - i * 1.4},{10 - i * 1.4} 0 0 1 {56 - i * 3},22C{56 - i * 3},{30 - i} {50 - i * 3},{40 - i} 32,{54 - i * 3}Z" {stroke(c["overlay2"], 2.4)}/>'
+        for i in range(4))
+    I["btop"] = (f'<path d="M14,8H40Q50,8 50,18V22Q50,28 45,31Q52,34 52,42V46Q52,56 42,56H14Z M24,17V27H38V17Z M24,36V47H40V36Z" fill="{c["red"]}" fill-rule="evenodd"/>')
+    gear = "".join(f'<rect x="28.5" y="6" width="7" height="12" rx="1.5" fill="{c["peach"]}" transform="rotate({a} 32 32)"/>' for a in range(0, 360, 45))
+    I["btrfs-assistant"] = (gear + f'<circle cx="32" cy="32" r="19" fill="{c["peach"]}"/><circle cx="32" cy="32" r="12" fill="{c["base"]}"/>'
+        f'<path d="M29,25V39M29,32H35M35,28V36" {stroke(c["peach"], 2.4)}/>')
+    cachy_c = f'<path d="M44,12H25L10,32L25,52H44L39.5,43H30L22.5,32L30,21H39.5Z" fill="{c["teal"]}"/>'
+    I["cachyos-hello"] = cachy_c + f'<circle cx="47" cy="29" r="3.4" fill="{c["teal"]}"/><circle cx="54" cy="37" r="2.6" fill="{c["sky"]}"/><circle cx="47" cy="44" r="2" fill="{c["teal"]}"/>'
+    I["cachy-update"] = cachy_c + f'<circle cx="45" cy="42" r="12" fill="{c["sky"]}"/><path d="M39.5,42L43.5,46L51,38.5" {stroke(c["base"], 3)}/>'
+    I["cachyos-kernel"] = (f'<path d="M16,10H24V54H16Z" fill="{c["green"]}"/><path d="M42,12L28,31L42,50" {stroke(c["green"], 7)}/>'
+                           f'<circle cx="45" cy="31" r="4.5" fill="{c["teal"]}"/>')
+    I["cachyos-scx"] = (f'<path d="M24,10H40V20Q46,14 52,20Q58,26 52,32L44,40H54V54H40V46Q34,52 28,46Q22,40 28,34L34,28H24Z" fill="{c["blue"]}"/>'
+                        f'<path d="M24,10H40V20Q46,14 52,20L44,28H34L28,34H24Z" fill="{c["mauve"]}"/><circle cx="38" cy="36" r="4" fill="{c["base"]}"/>')
+    I["cachyos-pi"] = (f'<path d="M32,8L50,18L32,28L14,18Z" fill="{c["green"]}"/><path d="M12,24L28,33V52L12,43Z" fill="{deep("green", .25)}"/>'
+                       f'<path d="M52,24L36,33V52L52,43Z" fill="{deep("green", .45)}"/>')
+    I["cmake"] = wedges(
+        "cmake", [("M32,0L32,40L0,64L0,0Z", c["blue"]), ("M32,0L64,0L64,64L32,40Z", c["red"]), ("M0,64L32,40L64,64Z", c["green"])], 52)
+    I["pdfarranger"] = (f'<rect x="10" y="12" width="26" height="36" rx="2" fill="{c["blue"]}" transform="rotate(-12 23 30)"/>'
+        f'<rect x="20" y="10" width="28" height="40" rx="2" fill="{c["green"]}" transform="rotate(-4 34 30)"/>'
+        f'<rect x="25" y="17" width="20" height="28" rx="1" fill="{paper}" transform="rotate(-4 34 30)"/>'
+        f'<path d="M28,23H41M28,28H41M28,33H38" {stroke(ink(.4), 1.6)} transform="rotate(-4 34 30)"/>')
+    I["foliate"] = (f'<path d="M6,18Q18,14 31,20V54Q18,48 6,52Z" fill="{paper}"{edge}/><path d="M58,18Q46,14 33,20V54Q46,48 58,52Z" fill="{paper}"{edge}/>'
+        f'<path d="M11,26Q19,24 26,27M11,32Q19,30 26,33M38,27Q45,24 53,26M38,33Q45,30 53,32" {stroke(ink(.35), 1.6)}/>'
+        f'<path d="M30,22Q28,8 40,4Q42,16 32,24Z" fill="{c["teal"]}"/>')
+    I["haruna"] = (sq(N["surface0"]) + f'<path d="M18,14H28V28H36V14H46V50H36V36H28V50H18Z" fill="{N["text"]}"/>'
+        + "".join(f'<rect x="{x}" y="{y}" width="3" height="3" rx=".6" fill="{N["surface0"]}"/>' for x in (21.5, 39.5) for y in (17, 23, 39, 45)))
+    I["hwinfo"] = (f'<rect x="8" y="10" width="48" height="44" rx="3" fill="{c["green"]}"/>'
+        f'<circle cx="32" cy="32" r="15" fill="{c["sapphire"]}"/><circle cx="32" cy="32" r="12" {stroke(paper, 2)}/>'
+        f'<circle cx="32" cy="25.5" r="2" fill="{paper}"/><path d="M32,30V39" {stroke(paper, 3.4)}/>')
+    I["amberol"] = (f'<circle cx="32" cy="32" r="26" fill="{c["blue"]}"/><circle cx="32" cy="32" r="18" fill="{paper}"/>'
+        f'<path d="M28,24L41,32L28,40Z" fill="{c["blue"]}" stroke="{c["blue"]}" stroke-width="2" stroke-linejoin="round"/>')
+    I["resonance"] = (sq(deep("blue", .55), 13) + f'<path d="M22,40A12,12 0 1 1 42,40" {stroke(c["yellow"], 3.4)}/>'
+        f'<path d="M27,36A6,6 0 1 1 37,36" {stroke(c["yellow"], 3.4)}/><circle cx="32" cy="32" r="2.4" fill="{c["yellow"]}"/>')
+    I["bazaar"] = (f'<rect x="12" y="28" width="40" height="26" rx="3" fill="{deep("peach", .45)}"/>'
+        f'<rect x="16" y="32" width="32" height="14" rx="2" fill="{N["surface0"]}"/>'
+        f'<path d="M20,46L26,37L32,46Z" fill="{c["green"]}"/><circle cx="38" cy="41" r="5" fill="{c["mauve"]}"/>'
+        + "".join(f'<path d="M{10 + i * 8.8},12H{18.8 + i * 8.8}V24Q{18.8 + i * 8.8},28 {14.4 + i * 8.8},28Q{10 + i * 8.8},28 {10 + i * 8.8},24Z" fill="{c["red"] if i % 2 == 0 else paper}"{"" if i % 2 == 0 else edge}/>' for i in range(5)))
+    I["hightide"] = (f'<circle cx="32" cy="32" r="26" fill="{N["surface1"]}"/>'
+        + "".join(f'<circle cx="32" cy="32" r="{r}" {stroke(N["surface2"], 1)}/>' for r in (22, 18, 14))
+        + f'<circle cx="32" cy="32" r="9" fill="{c["teal"]}"/><circle cx="32" cy="32" r="2" fill="{N["crust"]}"/>')
+    I["strata"] = (f'<rect x="6" y="6" width="52" height="52" rx="13" fill="{N["crust"]}"/>'
+        f'<path d="M24,22H46M18,32H40M22,42H44" {stroke(c["yellow"], 6)}/><path d="M22,42H44" {stroke(N["text"], 6)}/>')
+    I["java"] = mark("openjdk", c["peach"], 54)
+    I["kmenuedit"] = (f'<rect x="10.5" y="14.5" width="34" height="42" rx="3" fill="{paper}"{edge}/>'
+        f'<path d="M16,23H31M16,29H38M16,35H31M16,41H38M16,47H28" {stroke(c["blue"], 2.2)}/>'
+        f'<path d="M54,6Q38,12 34,32L32,40L36,34Q50,28 54,6Z" fill="{c["red"]}"/>')
+    I["kwalletmanager"] = (f'<rect x="12" y="10" width="42" height="28" rx="3" fill="{c["blue"]}" transform="rotate(-14 33 24)"/>'
+        f'<rect x="8.5" y="24.5" width="44" height="30" rx="3" fill="{paper}"{edge} transform="rotate(-8 30 40)"/>'
+        f'<g transform="rotate(-8 30 40)"><rect x="13" y="30" width="13" height="16" rx="2" fill="{c["peach"]}"/>'
+        f'<circle cx="19.5" cy="35.5" r="3" fill="{paper}"/><path d="M15,45Q19.5,39 24,45Z" fill="{paper}"/>'
+        f'<path d="M30,33H47M30,38H44M30,43H47" {stroke(ink(.45), 1.8)}/></g>')
+    pie = lambda a0, a1, col: (f'<path d="M32,30L{32 + 13 * math.cos(math.radians(a0)):.2f},{30 + 13 * math.sin(math.radians(a0)):.2f}'
+                               f'A13,13 0 {int(a1 - a0 > 180)} 1 {32 + 13 * math.cos(math.radians(a1)):.2f},{30 + 13 * math.sin(math.radians(a1)):.2f}Z" fill="{col}"/>')
+    I["partitionmanager"] = (f'<rect x="12" y="6" width="40" height="52" rx="4" fill="{mix(paper, N["overlay0"], .3)}"/>'
+        + pie(-90, 60, c["green"]) + pie(60, 170, c["blue"]) + pie(170, 230, c["yellow"]) + pie(230, 270, c["red"])
+        + f'<rect x="17" y="48" width="30" height="4" rx="1" fill="{N["surface1"]}"/><rect x="38" y="48.5" width="7" height="3" rx="1" fill="{c["peach"]}"/>')
+    I["librepods"] = (f'<path d="M24,10C34,8 42,14 42,22C42,30 36,34 32,34V52Q32,56 28,56Q24,56 24,52V32C18,30 16,24 16,20C16,14 19,11 24,10Z" fill="{paper}"{edge}/>'
+        f'<circle cx="34" cy="22" r="3.4" fill="{mix(paper, N["overlay0"], .4)}"/>'
+        f'<path d="M16,46Q8,36 14,24Q20,36 16,46Z" fill="{c["green"]}"/>')
+    I["localsend"] = (f'<circle cx="32" cy="32" r="22" fill="none" stroke="{c["teal"]}" stroke-width="5.5" stroke-dasharray="9.5 5.5"/>'
+                      f'<circle cx="32" cy="32" r="12" fill="{c["teal"]}"/>')
+    I["micro"] = (f'<circle cx="32" cy="32" r="26" fill="{c["lavender"]}"/>'
+        f'<path d="M24,20V50M24,30Q24,40 31,40Q38,40 38,32V20M38,36Q38,40.5 43,40.5" {stroke(c["base"], 4.4)}/>')
+    I["mkvtoolnix"] = (sq(N["surface1"]) + f'<ellipse cx="32" cy="34" rx="22" ry="9" {stroke(paper, 2.6)} transform="rotate(-24 32 34)"/>'
+        f'<circle cx="31" cy="34" r="8" fill="{c["blue"]}"/><circle cx="43" cy="20" r="5.5" fill="{c["red"]}"/>')
+    I["meld"] = (f'<rect x="7" y="7" width="50" height="50" rx="13" fill="{c["sapphire"]}"/>'
+        f'<path d="M7,32V20Q7,7 20,7H32V32Z" fill="{c["peach"]}"/>'
+        f'<path d="M32,22A10,10 0 1 1 22,32A5,5 0 1 1 32,27" {stroke(c["base"], 4.5)}/>')
+    I["nicotine"] = (f'<path d="M12,50V16H22L32,34V16" {stroke(c["yellow"], 7)}/>'
+                     f'<path d="M45,24V44M35,34H55" {stroke(c["yellow"], 6)}/>')
+    I["pavucontrol"] = (f'<circle cx="32" cy="33" r="21" fill="{mix(paper, N["overlay0"], .25)}"/>'
+        f'<path d="M14,22A24,24 0 0 1 32,9" {stroke(c["blue"], 4)}/><path d="M32,9A24,24 0 0 1 53,27" {stroke(c["red"], 4)}/>'
+        f'<path d="M32,33L41,22" {stroke(N["surface1"], 3)}/>')
+    I["qutebrowser"] = (f'<circle cx="32" cy="32" r="26" fill="{c["sapphire"]}"/>'
+        f'<circle cx="24" cy="30" r="7" {stroke(c["base"], 4.6)}/><path d="M31,24V48" {stroke(c["base"], 4.6)}/>'
+        f'<circle cx="40" cy="34" r="7" {stroke(c["base"], 4.6)}/><path d="M33,16V40" {stroke(c["base"], 4.6)}/>')
+    I["qwertea"] = (sq(c["green"], 13) + f'<circle cx="31" cy="38" r="9" {stroke(c["base"], 5)}/><path d="M40,30V54" {stroke(c["base"], 5)}/>'
+        f'<path d="M27,22Q24,18 27,15Q30,12 27,8M35,22Q32,18 35,15Q38,12 35,8" {stroke(c["base"], 2.4)}/>')
+    I["shelly"] = (f'<path d="M12,36L32,28L52,36V50L32,58L12,50Z" fill="{deep("peach", .35)}"/><path d="M12,36L32,44L52,36" {stroke(deep("peach", .55), 2)}/>'
+        + "".join(f'<path d="M32,34L{32 + 20 * math.cos(math.radians(a)):.1f},{34 + 20 * math.sin(math.radians(a)):.1f}" {stroke(c["lavender"], 5)}/>' for a in range(-160, -15, 24))
+        + f'<circle cx="32" cy="34" r="4" fill="{c["lavender"]}"/>')
+    I["spek"] = (f'<path d="M14,30A18,18 0 0 1 50,30" {stroke(N["crust"], 4)}/><rect x="8" y="28" width="8" height="14" rx="3" fill="{N["crust"]}"/>'
+        f'<rect x="48" y="28" width="8" height="14" rx="3" fill="{N["crust"]}"/><circle cx="32" cy="38" r="16" fill="{c["pink"]}"/>'
+        f'<ellipse cx="32" cy="42" rx="6" ry="4.5" fill="{deep("pink", .2)}"/><circle cx="30" cy="42" r="1.2" fill="{N["crust"]}"/><circle cx="34" cy="42" r="1.2" fill="{N["crust"]}"/>'
+        f'<circle cx="26" cy="34" r="1.6" fill="{N["crust"]}"/><circle cx="38" cy="34" r="1.6" fill="{N["crust"]}"/>')
+    I["virt-viewer"] = (f'<rect x="6.5" y="10.5" width="51" height="35" rx="3" fill="{paper}"{edge}/><rect x="10" y="14" width="44" height="28" rx="1" fill="{c["blue"]}"/>'
+        f'<path d="M28,46H36V51H28Z" fill="{mix(paper, N["overlay0"], .3)}"/><rect x="20" y="51" width="24" height="4" rx="2" fill="{mix(paper, N["overlay0"], .3)}"/>')
+    I["webapp-manager"] = (sq(N["surface0"]) + f'<path d="M20,40Q13,40 13,34Q13,28 20,28Q21,20 29,20Q35,20 38,25Q41,23 44,25Q51,26 51,33Q51,40 44,40Z" fill="{N["text"]}"/>'
+        + "".join(f'<rect x="{6 + i * 13}" y="50" width="13" height="4" fill="{col}"/>' for i, col in enumerate((c["red"], c["green"], c["blue"], c["yellow"]))))
+    I["yazi"] = (f'<circle cx="32" cy="32" r="26" fill="{c["peach"]}"/>'
+        f'<path d="M18,40Q18,30 28,30Q26,22 33,19Q41,17 42,25L48,27L42,30Q47,34 46,42Q44,49 32,49Q18,49 18,40Z" fill="{c["yellow"]}"/>'
+        f'<circle cx="37" cy="24" r="1.6" fill="{N["crust"]}"/>')
+    return {k: f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" id="cocoa-app">{v}</svg>' for k, v in I.items()}

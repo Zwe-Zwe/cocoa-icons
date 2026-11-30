@@ -297,7 +297,7 @@ def build_app_tiles(dst, rep):
     log(f"app tiles: {done} written, skipped (no one-colour glyph): {', '.join(skipped) or 'none'}")
 
 # ------------------------------------------------------------ app icons
-# Apps drawn on their own original icon (src/apps.py), per flavour. Brand Mauve and
+# Apps drawn on their own original icon (src/apps.py), per flavour, at every size. Brand Mauve and
 # Blue are nudged one step off the palette so the accent/highlight swaps of
 # build_variant leave them alone; the files then carry no accent and are shared
 # by every accent of the flavour.
@@ -307,21 +307,25 @@ def build_app_icons(dst, flavour, rep=None):
     keep = {UPSTREAM_ACCENT.lower(): nudge(UPSTREAM_ACCENT), BASE_HIGHLIGHT.lower(): nudge(BASE_HIGHLIGHT)}
     rx = re.compile("|".join(map(re.escape, keep)), re.I)
     n = 0
+    # 64 serves 24 px and up; 16 (and 22, a link to it) gets the same drawing so an
+    # app looks the same in menus, the sidebar and small panels
+    dirs = [d] + [os.path.join(dst, "apps", "16")] * os.path.isdir(os.path.join(dst, "apps", "16"))
     for key, svg in apps.icons(PALETTES[flavour], PALETTES["mocha"]).items():
         svg = rx.sub(lambda m: keep[m.group(0).lower()], svg)
         main, *others = apps.NAMES[key]
-        p = os.path.join(d, f"{main}.svg")
-        if os.path.lexists(p):
-            os.remove(p)
-        open(p, "w", encoding="utf-8").write(svg)
+        for dd in dirs:
+            p = os.path.join(dd, f"{main}.svg")
+            if os.path.lexists(p):
+                os.remove(p)
+            open(p, "w", encoding="utf-8").write(svg)
+            for a in others:
+                q = os.path.join(dd, f"{a}.svg")
+                if os.path.lexists(q):
+                    if os.path.realpath(q) == os.path.realpath(p):
+                        continue
+                    os.remove(q)
+                os.symlink(f"{main}.svg", q)
         n += 1
-        for a in others:
-            q = os.path.join(d, f"{a}.svg")
-            if os.path.lexists(q):
-                if os.path.realpath(q) == os.path.realpath(p):
-                    continue
-                os.remove(q)
-            os.symlink(f"{main}.svg", q)
         if rep is not None:
             rep["added"].append(f"apps/64/{main}.svg")
     log(f"app icons: {n} drawn on their originals ({FLAVOUR_TITLES[flavour]})")

@@ -5,11 +5,9 @@ One-colour brand marks from [Simple Icons](https://simpleicons.org)
 released under **CC0 1.0** (public domain dedication,
 https://creativecommons.org/publicdomain/zero/1.0/).
 
-`src/apps.py` draws these app icons on the marks' exact geometry, so each one
-keeps its original logo: `steam`, `zedindustries` (Zed), `thunderbird`,
-`telegram`, `viber`, `spotify`, `bitwarden`, `openai` (ChatGPT), `brave`,
-`googlechrome` (Chromium shares its geometry), `firefoxbrowser`, `librewolf`,
-`mullvad`, `qbittorrent`, `kdenlive`, `obsstudio`, `kodi`. Files are unchanged from Simple
+`src/apps.py` draws app icons on the marks' exact geometry, so each one keeps
+its original logo; every `.svg` here is used by one icon (`googlechrome` serves
+Chromium too, which shares its geometry). Files are unchanged from Simple
 Icons (24-unit grid, one path each).
 
 The logos themselves remain trademarks of their owners; they are used here only

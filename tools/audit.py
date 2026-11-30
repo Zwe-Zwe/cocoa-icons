@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""List app icons that don't have a Cocoa tile yet.
+"""List app icons that aren't drawn in the Cocoa style yet.
 
   tools/audit.py                  apps installed on this system (.desktop files)
   tools/audit.py --names FILE     icon names from FILE (one per line, # comments)
   tools/audit.py --tileable       print only names that can join src/tile_apps.txt
 
 Reads the built themes in ./build (run ./build.py all first). Each name is:
-  tile        already a Cocoa tile
+  original    drawn on its original icon (src/apps.py)
+  tile        a Cocoa accent tile (could move to src/apps.py)
   tileable    upstream has a one-colour glyph: add the name to src/tile_apps.txt
   draw        the theme has a full-colour icon but no usable glyph: needs a glyph
               in src/glyphs.py
@@ -47,8 +48,15 @@ def is_tile(path):
     return build.TILE_MARK in s
 
 
+def is_original(path):
+    s = open(os.path.realpath(path), encoding="utf-8", errors="ignore").read(400)
+    return 'id="cocoa-app"' in s
+
+
 def status(name, base, accent):
     p64 = os.path.join(accent, "apps", "64", name + ".svg")
+    if os.path.exists(p64) and is_original(p64):
+        return "original"
     if os.path.exists(p64) and is_tile(p64):
         return "tile"
     p16 = os.path.join(base, "apps", "16", name + ".svg")
@@ -83,10 +91,10 @@ def main():
     if a.tileable:
         print("\n".join(groups.get("tileable", [])))
         return
-    for k in ("tileable", "draw", "missing", "tile"):
+    for k in ("tile", "tileable", "draw", "missing", "original"):
         if groups.get(k):
             print(f"{k} ({len(groups[k])}):")
-            print("  " + "\n  ".join(groups[k]) if k != "tile" else "  " + ", ".join(groups[k]))
+            print("  " + "\n  ".join(groups[k]) if k != "original" else "  " + ", ".join(groups[k]))
 
 
 if __name__ == "__main__":
