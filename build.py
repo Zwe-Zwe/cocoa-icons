@@ -37,14 +37,51 @@ MOCHA = {
 }
 DEFAULT_ACCENTS = ["pink", "mauve", "peach", "blue"]
 
+# Full Catppuccin palettes (accents + neutrals) for the flavour builds. Mocha is
+# the source; Frappe and Macchiato themes are Mocha with every palette colour
+# swapped for the flavour's equivalent.
+NEUTRALS = ["text", "subtext1", "subtext0", "overlay2", "overlay1", "overlay0",
+            "surface2", "surface1", "surface0", "base", "mantle", "crust"]
+PALETTES = {
+    "mocha": dict(MOCHA, text="#cdd6f4", subtext1="#bac2de", subtext0="#a6adc8", overlay2="#9399b2",
+                  overlay1="#7f849c", overlay0="#6c7086", surface2="#585b70", surface1="#45475a",
+                  surface0="#313244", base="#1e1e2e", mantle="#181825", crust="#11111b"),
+    "macchiato": dict(rosewater="#f4dbd6", flamingo="#f0c6c6", pink="#f5bde6", mauve="#c6a0f6",
+                      red="#ed8796", maroon="#ee99a0", peach="#f5a97f", yellow="#eed49f", green="#a6da95",
+                      teal="#8bd5ca", sky="#91d7e3", sapphire="#7dc4e4", blue="#8aadf4", lavender="#b7bdf8",
+                      text="#cad3f5", subtext1="#b8c0e0", subtext0="#a5adcb", overlay2="#939ab7",
+                      overlay1="#8087a2", overlay0="#6e738d", surface2="#5b6078", surface1="#494d64",
+                      surface0="#363a4f", base="#24273a", mantle="#1e2030", crust="#181926"),
+    "frappe": dict(rosewater="#f2d5cf", flamingo="#eebebe", pink="#f4b8e4", mauve="#ca9ee6",
+                   red="#e78284", maroon="#ea999c", peach="#ef9f76", yellow="#e5c890", green="#a6d189",
+                   teal="#81c8be", sky="#99d1db", sapphire="#85c1dc", blue="#8caaee", lavender="#babbf1",
+                   text="#c6d0f5", subtext1="#b5bfe2", subtext0="#a5adce", overlay2="#949cbb",
+                   overlay1="#838ba7", overlay0="#737994", surface2="#626880", surface1="#51576d",
+                   surface0="#414559", base="#303446", mantle="#292c3c", crust="#232634"),
+}
+FLAVOUR_TITLES = {"mocha": "Mocha", "macchiato": "Macchiato", "frappe": "Frappé"}
+FLAVOUR_DIRS = {"mocha": "", "macchiato": "Macchiato", "frappe": "Frappe"}
+
 UPSTREAM_ACCENT = "#cba6f7"      # what the oomox Catppuccin-Mocha theme was built with
 OOMOX_HIGHLIGHT = "#5294e2"      # oomox default, not a Catppuccin colour
 BASE_HIGHLIGHT = MOCHA["blue"]   # ColorScheme-Highlight in the Base theme
 
 
-def highlight_for(accent):
+def highlight_for(accent, flavour="mocha"):
     """Secondary colour; must stay distinguishable from the accent."""
-    return MOCHA["sapphire"] if accent in ("blue", "lavender") else MOCHA["blue"]
+    pal = PALETTES[flavour]
+    return pal["sapphire"] if accent in ("blue", "lavender") else pal["blue"]
+
+
+def theme_name(part, flavour="mocha"):
+    """Folder name: Cocoa-Mauve, Cocoa-Frappe-Mauve, Cocoa-Base, Cocoa-Frappe-Base."""
+    fd = FLAVOUR_DIRS[flavour]
+    return f"{PREFIX}-{fd + '-' if fd else ''}{part}"
+
+
+def nudge(hexv):
+    """One step off a palette colour, so the accent/highlight swaps skip it."""
+    return "#%06x" % (int(hexv.lstrip("#"), 16) + 1)
 
 
 def log(*a):
@@ -125,10 +162,38 @@ def svg_symbolic(glyph):
             f'{paths(glyph, "style=" + chr(34) + "fill:" + UPSTREAM_ACCENT.upper() + chr(34))}\n</svg>\n')
 
 
+# Tile glyphs come from many sources drawn at different sizes; each one is
+# measured and scaled so its longest side fills TILE_FILL of the 16-unit glyph
+# box (square-ish shapes a little less), centred.
+TILE_FILL = 0.80
+TILE_SQUARE_PENALTY = 0.12
+
+
+def fit_glyph(body):
+    import subprocess, io
+    from PIL import Image
+    probe = (f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
+             f'width="256" height="256" viewBox="0 0 16 16"><g style="fill:#000000">{body}</g></svg>')
+    r = subprocess.run(["rsvg-convert", "-w", "256", "-h", "256"], input=probe.encode(), capture_output=True)
+    if r.returncode or not r.stdout:
+        return body
+    bb = Image.open(io.BytesIO(r.stdout)).getchannel("A").point(lambda v: 255 if v > 40 else 0).getbbox()
+    if not bb:
+        return body
+    x0, y0, x1, y1 = (v / 16 for v in bb)
+    w, h = x1 - x0, y1 - y0
+    sq = min(w, h) / max(w, h)
+    S = 16 * TILE_FILL * (1 - TILE_SQUARE_PENALTY * sq) / max(w, h)
+    tx, ty = 8 - S * (x0 + w / 2), 8 - S * (y0 + h / 2)
+    if abs(S - 1) < 0.02 and abs(tx) < 0.1 and abs(ty) < 0.1:
+        return body
+    return f'<g transform="matrix({S:.5f} 0 0 {S:.5f} {tx:.4f} {ty:.4f})">{body}</g>'
+
+
 def svg_squircle(glyph, bg, fg):
     t = open(os.path.join(ROOT, "src", "squircle-template.svg"), encoding="utf-8").read()
-    body = "\n".join(f'  <path{" fill-rule=" + chr(34) + "evenodd" + chr(34) if eo else ""} d="{d}"/>'
-                     for d, eo in glyph)
+    body = fit_glyph("\n".join(f'  <path{" fill-rule=" + chr(34) + "evenodd" + chr(34) if eo else ""} d="{d}"/>'
+                                for d, eo in glyph))
     return (t.replace("{BG1}", bg[0]).replace("{BG2}", bg[1]).replace("{FG}", fg)
              .replace("{TX}", "52").replace("{TY}", "50").replace("{SC}", "9.5").replace("{GLYPH}", body))
 
@@ -189,7 +254,7 @@ def tile_glyph(s):
 def svg_tile_markup(inner):
     t = open(os.path.join(ROOT, "src", "squircle-template.svg"), encoding="utf-8").read()
     return (t.replace("{BG1}", TILE_BG[0]).replace("{BG2}", TILE_BG[1]).replace("{FG}", UPSTREAM_ACCENT)
-             .replace("{TX}", "52").replace("{TY}", "50").replace("{SC}", "9.5").replace("{GLYPH}", inner))
+             .replace("{TX}", "52").replace("{TY}", "50").replace("{SC}", "9.5").replace("{GLYPH}", fit_glyph(inner)))
 
 
 def build_app_tiles(dst, rep):
@@ -214,6 +279,137 @@ def build_app_tiles(dst, rep):
         rep["added"].append(f"apps/64/{name}.svg")
         done += 1
     log(f"app tiles: {done} written, skipped (no one-colour glyph): {', '.join(skipped) or 'none'}")
+
+# ------------------------------------------------------------ folder colours
+# Dolphin's "Assign folder colour" uses folder-<colour>[-<kind>]; upstream drew
+# them as loud full-colour folders. Each becomes the matching Cocoa folder
+# (dark body, coloured tab) in a Catppuccin Mocha colour. Mauve and Blue are
+# nudged by one step so the per-accent and highlight recolouring leave them alone.
+FOLDER_COLOURS = {
+    "red": "#f38ba8", "yellow": "#f9e2af", "orange": "#fab387", "green": "#a6e3a1",
+    "cyan": "#94e2d5", "blue": "#89b4fb", "violet": "#cba6f8",
+    "brown": "#eba0ac",   # Catppuccin has no brown: Maroon
+    "grey": "#9399b2",    # Overlay 2
+}
+
+
+def build_folder_colours(dst, rep):
+    acc = re.compile(re.escape(UPSTREAM_ACCENT), re.I)
+    pat = re.compile(r"folder-(%s)(-.*)?\.svg$" % "|".join(FOLDER_COLOURS))
+    done = 0
+    places = os.path.join(dst, "places")
+    for d in sorted(os.listdir(places)):
+        D = os.path.join(places, d)
+        if os.path.islink(D) or not os.path.isdir(D):
+            continue
+        for n in os.listdir(D):
+            m = pat.match(n)
+            p = os.path.join(D, n)
+            if not m or os.path.islink(p):
+                continue
+            src = os.path.join(D, "folder" + (m.group(2) or "") + ".svg")
+            if not os.path.exists(src):
+                continue
+            svg = open(os.path.realpath(src), encoding="utf-8", errors="ignore").read()
+            if not acc.search(svg):
+                continue
+            open(p, "w", encoding="utf-8").write(acc.sub(FOLDER_COLOURS[m.group(1)], svg))
+            done += 1
+    log(f"folder colours: {done} files restyled ({', '.join(FOLDER_COLOURS)})")
+
+
+# ------------------------------------------------------------- file types
+# 64px (and the 32/48 links) file-type icons: a dark Mocha page whose folded
+# corner carries a Catppuccin category colour, like the folder tab, with the
+# category's one-colour glyph. First matching rule wins. Blue and Mauve are
+# nudged by one step so accent/highlight recolouring leaves them alone.
+MIME_RULES = [
+    ("text",         r"^(text-plain|text-x-generic|text-x-readme|text-x-log|text-x-changelog|text-x-markdown|"
+                     r"text-markdown|text-x-copying|text-x-authors|text-x-install)$", "text-x-generic", "#a6adc8"),
+    ("ebook",        r"epub|mobipocket|fictionbook|djvu|ebook",                  "x-office-document", "#89b4fb"),
+    ("pdf",          r"pdf|postscript|x-dvi",                                   "x-office-document", "#f38ba8"),
+    ("archive",      r"zip|tar|compress|archive|7z|rar|gzip|bzip|-xz|zstd|lzma|lzip|lzop|cpio|cab|arj|"
+                     r"package|deb|rpm|apk|iso|cd-image|disk-image|raw-disk|squashfs|appimage|flatpak|snap|"
+                     r"virtualbox|amiga-disk|-(ace|arc|bin|lha|lhz|shar|stuffit|tha|thz|tzo|xar|zoo|jar)$",
+                                                                                "package-x-generic", "#f9e2af"),
+    ("spreadsheet",  r"spreadsheet|excel|csv|calc|gnumeric|sheet|(^|[-.])table|database|access|gnucash","x-office-spreadsheet", "#a6e3a1"),
+    ("presentation", r"presentation|powerpoint|impress|slide|keynote",           "x-office-presentation", "#fab387"),
+    ("calendar",     r"calendar|ical|vcal",                                      "x-office-calendar", "#89dceb"),
+    ("document",     r"msword|wordprocessing|opendocument|document|rtf|abiword|office|epub|djvu|ebook|"
+                     r"fictionbook|mobipocket|kword|word|gddoc|gdform|gdnote|publisher|lyx|scribus|mbox", "x-office-document", "#89b4fb"),
+    ("font",         r"font|truetype|opentype|ttf|otf|woff",                     "font-x-generic", "#f2cdcd"),
+    ("image",        r"image|svg|graphics|photo|drawing|xcf|krita|inkscape|gimp|bitmap|icon|vector|vestor|"
+                     r"gddraw|blender|model|animation",
+                                                                                "image-x-generic", "#cba6f8"),
+    ("audio",        r"audio|sound|music|midi|playlist|mpegurl|flac|ogg|opus|riff","audio-x-generic", "#f5c2e7"),
+    ("video",        r"video|movie|matroska|flash|subtitle|subrip|mp4|webm",     "video-x-generic", "#94e2d5"),
+    ("web",          r"html|xml|css|xhtml|web|rss|atom|xslt",                    "text-html", "#b4befe"),
+    ("code",         r"text-x|script|python|java|ruby|perl|php|shell|json|yaml|toml|source|sql|make|"
+                     r"javascript|typescript|rust|golang|cmake|patch|diff|kotlin|csharp|lua", "text-x-script", "#b4befe"),
+    ("executable",   r"executable|sharedlib|x-object|dosexec|ms-dos|desktop|x-msi|wine|exe|software|octet-stream|"
+                     r"-rom$|install|gambas|mono-develop|glade|extension",  None, "#eba0ac"),
+    ("template",     r"template",                                                "text-x-generic-template", "#a6adc8"),
+    ("text",         r"text|txt|plain|log|readme|markdown|tex|ascii",           "text-x-generic", "#a6adc8"),
+]
+MIME_DEFAULT = ("other", "text-x-generic", "#9399b2")
+MIME_PAGE = ('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">\n'
+             ' <defs>\n  <linearGradient id="mt_page" x1="0" x2="0" y1="0" y2="1">\n'
+             '   <stop offset="0" stop-color="{BG1}"/>\n   <stop offset="1" stop-color="{BG2}"/>\n'
+             '  </linearGradient>\n </defs>\n'
+             ' <path fill="#000000" opacity=".25" d="M14,6H40L54,20V57Q54,62 49,62H15Q10,62 10,57V10Q10,6 14,6Z"/>\n'
+             ' <path fill="url(#mt_page)" d="M14,4H40L54,18V55Q54,60 49,60H15Q10,60 10,55V8Q10,4 14,4Z"/>\n'
+             ' <path fill="#ffffff" opacity=".06" d="M14,4H40V5H14Q11,5 11,8V55H10V8Q10,4 14,4Z"/>\n'
+             ' <path fill="{COL}" d="M40,4V14Q40,18 44,18H54Z"/>\n'
+             ' <g transform="translate({TX} {TY}) scale({SC})" style="fill:{COL}">\n{GLYPH}\n </g>\n</svg>\n')
+
+
+def build_mime_pages(dst, rep):
+    acc = re.compile(re.escape(UPSTREAM_ACCENT), re.I)
+    glyph_cache, counts = {}, {}
+
+    def glyph(name):
+        if name not in glyph_cache:
+            inner = None
+            if name:
+                for d in ("mimetypes/symbolic", "apps/symbolic", "actions/symbolic"):
+                    p = os.path.join(dst, d, f"{name}-symbolic.svg")
+                    if os.path.exists(p):
+                        inner = tile_glyph(open(os.path.realpath(p), encoding="utf-8", errors="ignore").read())
+                        if inner:
+                            break
+            if inner is None:      # executables and anything without a glyph: a cog
+                inner = "\n".join(f'<path{" fill-rule=" + chr(34) + "evenodd" + chr(34) if eo else ""} '
+                                  f'fill="{UPSTREAM_ACCENT}" d="{d}"/>' for d, eo in glyphs.cog())
+            glyph_cache[name] = fit_glyph(inner)
+        return glyph_cache[name]
+
+    # Every name in mimetypes/64 is sorted by its *own* name (upstream links
+    # e.g. ms-excel to a document icon) and linked to one shared page per category.
+    D = os.path.join(dst, "mimetypes", "64")
+    pages = {}
+    for n in sorted(os.listdir(D)):
+        p = os.path.join(D, n)
+        if not n.endswith(".svg") or n.startswith("x-cocoa-page-"):
+            continue
+        key = n[:-4].lower()
+        cat, gname, col = MIME_DEFAULT
+        for c, rx, g, cl in MIME_RULES:
+            if re.search(rx, key):
+                cat, gname, col = c, g, cl
+                break
+        if cat not in pages:
+            sc = 2.35
+            body = acc.sub(col, glyph(gname))
+            svg = (MIME_PAGE.replace("{BG1}", TILE_BG[0]).replace("{BG2}", TILE_BG[1]).replace("{COL}", col)
+                   .replace("{TX}", glyphs.f(32 - 8 * sc)).replace("{TY}", glyphs.f(36.5 - 8 * sc))
+                   .replace("{SC}", glyphs.f(sc)).replace("{GLYPH}", body))
+            pages[cat] = f"x-cocoa-page-{cat}.svg"
+            open(os.path.join(D, pages[cat]), "w", encoding="utf-8").write(svg)
+        os.remove(p)
+        os.symlink(pages[cat], p)
+        counts[cat] = counts.get(cat, 0) + 1
+    log("file-type pages: " + ", ".join(f"{k} {v}" for k, v in sorted(counts.items(), key=lambda x: -x[1])))
+
 
 # ------------------------------------------------------------------ battery
 # Plasma's BatteryIcon asks for battery-NNN[-charging][-profile-X] in steps of
@@ -553,6 +749,8 @@ def build_base(src):
             al["missing"].append(f"{alias} -> {target}")
 
     build_app_tiles(dst, rep)
+    build_folder_colours(dst, rep)
+    build_mime_pages(dst, rep)
     normalise_sizes(dst)
     pin_classes(dst)
 
@@ -676,20 +874,70 @@ def follow_scheme(b, acc):
         return None
     return s.encode("utf-8")
 
-def build_variant(accent):
-    base = os.path.join(OUT, BASE)
+def build_flavour_base(flavour):
+    """Cocoa-<Flavour>-Base: Mocha Base with every Catppuccin palette colour swapped
+    for the flavour's. Files without palette colours link into Cocoa-Base. The
+    upstream accent and the Base highlight are kept as markers for build_variant."""
+    src = os.path.join(OUT, BASE)
+    if not os.path.isdir(src):
+        sys.exit("build the base first: ./build.py base")
+    pal_from, pal_to = PALETTES["mocha"], PALETTES[flavour]
+    keep = {UPSTREAM_ACCENT.lower(), BASE_HIGHLIGHT.lower()}
+    swap = {pal_from[k].lower(): pal_to[k] for k in pal_from if pal_from[k].lower() not in keep}
+    # one-step nudges used for fixed Mauve/Blue (folder colours, file types)
+    swap[nudge(MOCHA["mauve"]).lower()] = pal_to["mauve"]
+    swap[nudge(MOCHA["blue"]).lower()] = pal_to["blue"]
+    find = hex_re(*swap, *keep)
+    sub_rx = hex_re(*swap)
+    dst = os.path.join(OUT, theme_name("Base", flavour))
+    safe_rmtree(dst)
+    os.makedirs(dst)
+    open(os.path.join(dst, MARK), "w").write(f"flavour base {flavour}\n")
+    n_rec = n_ref = n_lnk = 0
+    for dp, dn, fn in os.walk(src):
+        rd = os.path.relpath(dp, src)
+        od = os.path.normpath(os.path.join(dst, rd))
+        os.makedirs(od, exist_ok=True)
+        for name in dn + fn:
+            p, out = os.path.join(dp, name), os.path.join(od, name)
+            if name == MARK or (rd == "." and name == "index.theme"):
+                continue
+            if os.path.islink(p):
+                os.symlink(os.readlink(p), out)
+                n_lnk += 1
+            elif os.path.isdir(p):
+                continue
+            else:
+                b = open(p, "rb").read() if name.endswith(".svg") else b""
+                if b and find.search(b):
+                    open(out, "wb").write(sub_rx.sub(lambda m: swap[m.group(0).decode().lower()].encode(), b))
+                    n_rec += 1
+                else:
+                    os.symlink(os.path.relpath(p, od), out)
+                    n_ref += 1
+        dn[:] = [d for d in dn if not os.path.islink(os.path.join(dp, d))]
+    head, secs = read_index(os.path.join(src, "index.theme"))
+    main = next(x for x in secs if x[0] == "Icon Theme")[1]
+    set_key(main, "Name", f"{DISPLAY} {FLAVOUR_TITLES[flavour]} Base")
+    write_index(os.path.join(dst, "index.theme"), head, secs)
+    log(f"{theme_name('Base', flavour)}: {n_rec} recoloured to {FLAVOUR_TITLES[flavour]}, "
+        f"{n_ref} shared from {BASE}, {n_lnk} links")
+
+
+def build_variant(accent, flavour="mocha"):
+    base = os.path.join(OUT, theme_name("Base", flavour))
     if not os.path.isdir(base):
-        sys.exit("build the base first: ./build.py base --source ...")
-    acc = MOCHA[accent]
-    hl = highlight_for(accent)
+        sys.exit("build the base first: ./build.py base")
+    acc = PALETTES[flavour][accent]
+    hl = highlight_for(accent, flavour)
     title = accent.capitalize()
-    dst = os.path.join(OUT, f"{PREFIX}-{title}")
+    dst = os.path.join(OUT, theme_name(title, flavour))
     safe_rmtree(dst)
     os.makedirs(dst)
     open(os.path.join(dst, MARK), "w").write(f"variant {accent} {acc}\n")
 
     swap = {UPSTREAM_ACCENT.lower(): acc, BASE_HIGHLIGHT.lower(): hl}
-    want = [UPSTREAM_ACCENT] + ([BASE_HIGHLIGHT] if hl != BASE_HIGHLIGHT else [])
+    want = [UPSTREAM_ACCENT] + ([BASE_HIGHLIGHT] if hl.lower() != BASE_HIGHLIGHT.lower() else [])
     find = hex_re(*want)
     sub_rx = hex_re(*swap)
 
@@ -731,13 +979,15 @@ def build_variant(accent):
 
     head, secs = read_index(os.path.join(base, "index.theme"))
     main = next(s for s in secs if s[0] == "Icon Theme")[1]
-    set_key(main, "Name", f"{DISPLAY} {title}")
-    set_key(main, "Comment", f"Catppuccin Mocha icons with the {title} accent ({acc}); needs {BASE} next to it")
+    fl = FLAVOUR_TITLES[flavour]
+    set_key(main, "Name", f"{DISPLAY} {title}" if flavour == "mocha" else f"{DISPLAY} {fl} {title}")
+    needs = BASE if flavour == "mocha" else f"{theme_name('Base', flavour)} and {BASE}"
+    set_key(main, "Comment", f"Catppuccin {fl} icons with the {title} accent ({acc}); needs {needs} next to it")
     set_key(main, "Inherits", "Papirus-Dark,breeze-dark,hicolor")
     main[:] = [l for l in main if not l.startswith("Hidden=")]
     set_key(main, "FollowsColorScheme", "true" if FOLLOW_SCHEME else "false")
     write_index(os.path.join(dst, "index.theme"), head, secs)
-    log(f"{PREFIX}-{title}: accent {acc}, highlight {hl}: {n_acc} recoloured, "
+    log(f"{theme_name(title, flavour)}: accent {acc}, highlight {hl}: {n_acc} recoloured, "
         f"{n_ref} shared from Base, {n_lnk} aliases/dir links, {n_live} selection-aware")
 
 
@@ -747,16 +997,26 @@ def main():
     ap.add_argument("--source", help="upstream theme folder (default: the vendored upstream/ snapshot)")
     ap.add_argument("--accents", default=",".join(DEFAULT_ACCENTS),
                     help=f"comma list or 'all' (choices: {', '.join(MOCHA)})")
+    ap.add_argument("--flavours", default="mocha",
+                    help=f"comma list or 'all' (choices: {', '.join(PALETTES)}; default mocha)")
     a = ap.parse_args()
+    accents = list(MOCHA) if a.accents == "all" else [x.strip().lower() for x in a.accents.split(",")]
+    flavours = list(PALETTES) if a.flavours == "all" else [x.strip().lower() for x in a.flavours.split(",")]
+    for x in accents:
+        if x not in MOCHA:
+            ap.error(f"unknown accent {x}")
+    for x in flavours:
+        if x not in PALETTES:
+            ap.error(f"unknown flavour {x}")
     if a.step in ("base", "all"):
         os.makedirs(OUT, exist_ok=True)
         build_base(a.source or unpack_upstream())
     if a.step in ("variants", "all"):
-        accents = list(MOCHA) if a.accents == "all" else [x.strip().lower() for x in a.accents.split(",")]
-        for x in accents:
-            if x not in MOCHA:
-                ap.error(f"unknown accent {x}")
-            build_variant(x)
+        for fl in flavours:
+            if fl != "mocha":
+                build_flavour_base(fl)
+            for x in accents:
+                build_variant(x, fl)
 
 
 if __name__ == "__main__":

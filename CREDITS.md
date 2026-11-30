@@ -19,10 +19,11 @@ whose own credits (from its `index.theme`) are:
 
 ## Colours
 
-- Palette: [Catppuccin](https://github.com/catppuccin/palette) Mocha, MIT.
-- `extras/color-schemes/CatppuccinMochaMauveDeep.colors` is a modified copy of
-  the Catppuccin Mocha Mauve KDE colour scheme
-  ([catppuccin/kde](https://github.com/catppuccin/kde), MIT); only the
+- Palette: [Catppuccin](https://github.com/catppuccin/palette) Mocha,
+  Macchiato and Frappé, MIT.
+- `src/color-scheme-template.colors` and the schemes generated from it in
+  `extras/color-schemes/` are modified copies of the Catppuccin KDE colour
+  schemes ([catppuccin/kde](https://github.com/catppuccin/kde), MIT); the
   selection colours differ.
 
 This project is not affiliated with or endorsed by the Catppuccin organisation.

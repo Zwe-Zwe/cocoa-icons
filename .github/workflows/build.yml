@@ -1,6 +1,6 @@
 # Every push and pull request: build the themes and check for broken links.
-# A pushed tag like v1.0.0: build all 14 accents and publish a GitHub release
-# with one archive per accent (notes taken from CHANGELOG.md).
+# A pushed tag like v1.0.0: build all 14 accents in Mocha, Macchiato and Frappe
+# and publish a GitHub release with one archive per theme (notes from CHANGELOG.md).
 name: Build
 
 on:
@@ -32,9 +32,9 @@ jobs:
       - name: Build
         run: |
           if [[ "$GITHUB_REF" == refs/tags/* ]]; then
-            ./build.py all --accents all
+            ./build.py all --accents all --flavours all
           else
-            ./build.py all
+            ./build.py all --flavours all --accents mauve,blue
           fi
 
       - name: Check for broken links

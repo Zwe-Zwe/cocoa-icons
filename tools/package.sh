@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Pack the built themes (./build) into release archives in ./dist.
 #   tools/package.sh [VERSION]      VERSION defaults to `git describe`
-# One archive per accent, each holding <prefix>-Base plus that accent (every
-# accent links into Base), one archive with all built accents, and SHA256SUMS.
+# One archive per theme, each holding that theme plus the bases it links into
+# (Cocoa-Base, and Cocoa-<Flavour>-Base for Frappe/Macchiato), one archive with
+# everything built, and SHA256SUMS.
 # Extract any of them straight into ~/.local/share/icons.
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -10,9 +11,11 @@ build="$here/build"
 dist="$here/dist"
 version="${1:-$(git -C "$here" describe --tags --always 2>/dev/null || echo dev)}"
 
-base=$(find "$build" -mindepth 1 -maxdepth 1 -type d -name '*-Base' 2>/dev/null | head -n1)
-[ -n "$base" ] || { echo "nothing built yet: run ./build.py all --accents all"; exit 1; }
-prefix=$(basename "$base"); prefix=${prefix%-Base}
+# the Mocha base has the shortest *-Base name (Cocoa-Base vs Cocoa-Frappe-Base)
+base=$(find "$build" -mindepth 1 -maxdepth 1 -type d -name '*-Base' -printf '%f\n' 2>/dev/null \
+       | awk '{ print length, $0 }' | sort -n | head -n1 | cut -d' ' -f2)
+[ -n "$base" ] || { echo "nothing built yet: run ./build.py all --accents all --flavours all"; exit 1; }
+prefix=${base%-Base}
 
 if [ -n "$(find "$build" -xtype l -print -quit)" ]; then
   echo "build/ has broken links; rebuild before packaging"; exit 1
@@ -26,15 +29,23 @@ pack() {  # pack OUT.tar.xz DIR...
 }
 
 rm -rf "$dist"; mkdir -p "$dist"
-accents=()
+themes=() bases=()
 for d in "$build/$prefix"-*/; do
-  n=$(basename "$d"); [ "$n" = "$prefix-Base" ] || accents+=("$n")
+  n=$(basename "$d")
+  case "$n" in *-Base) [ "$n" = "$prefix-Base" ] || bases+=("$n") ;; *) themes+=("$n") ;; esac
 done
-[ ${#accents[@]} -gt 0 ] || { echo "no accent themes built"; exit 1; }
+[ ${#themes[@]} -gt 0 ] || { echo "no accent themes built"; exit 1; }
+
+deps() {  # bases a theme links into: Cocoa-Base, plus Cocoa-<Flavour>-Base for Frappe/Macchiato
+  local n=$1 b
+  echo "$prefix-Base"
+  for b in "${bases[@]}"; do [[ $n == "${b%-Base}-"* ]] && echo "$b"; done
+}
 
 echo "packing $prefix $version into dist/"
-for n in "${accents[@]}"; do
-  pack "$n-$version.tar.xz" "$prefix-Base" "$n"
+for n in "${themes[@]}"; do
+  mapfile -t need < <(deps "$n")
+  pack "$n-$version.tar.xz" "${need[@]}" "$n"
 done
-pack "$prefix-All-$version.tar.xz" "$prefix-Base" "${accents[@]}"
+pack "$prefix-All-$version.tar.xz" "$prefix-Base" "${bases[@]}" "${themes[@]}"
 (cd "$dist" && sha256sum -- *.tar.xz > SHA256SUMS)
