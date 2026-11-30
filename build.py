@@ -1317,6 +1317,30 @@ def build_global_theme(accent, flavour="mocha"):
     log(f"{name}: Global Theme")
 
 
+def build_gtk(accent, flavour="mocha"):
+    """Cocoa(-<Flavour>)-<Accent>-GTK: the GTK 3 theme and the libadwaita colours (src/gtk.py)."""
+    import gtk
+    pal = PALETTES[flavour]
+    A = accent.capitalize()
+    name = theme_name(f"{A}-GTK", flavour)
+    dst = os.path.join(OUT, name)
+    safe_rmtree(dst)
+    for d in ("gtk-3.0", "gtk-4.0"):
+        os.makedirs(os.path.join(dst, d))
+    open(os.path.join(dst, MARK), "w").write(f"gtk {flavour} {accent}\n")
+    _, _, selection = scheme_for(accent, flavour)
+    dark = flavour != "latte"
+    fl = FLAVOUR_TITLES[flavour]
+    disp = f"{DISPLAY} {A}" if flavour == "mocha" else f"{DISPLAY} {fl} {A}"
+    css = gtk.gtk3_css(pal, accent, selection, dark)
+    for fn in ("gtk.css", "gtk-dark.css"):
+        open(os.path.join(dst, "gtk-3.0", fn), "w").write(css)
+    open(os.path.join(dst, "gtk-4.0", "libadwaita.css"), "w").write(gtk.libadwaita_css(pal, accent, selection, dark))
+    open(os.path.join(dst, "index.theme"), "w").write(
+        gtk.index_theme(name, disp, f"Catppuccin {fl} with the {A} accent, for GTK apps"))
+    log(f"{name}: GTK theme")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("step", choices=["base", "variants", "all"])
@@ -1329,6 +1353,7 @@ def main():
     ap.add_argument("--no-decoration", action="store_true", help="skip the window decorations")
     ap.add_argument("--no-plasma", action="store_true", help="skip the Plasma Styles")
     ap.add_argument("--no-global", action="store_true", help="skip the Global Themes")
+    ap.add_argument("--no-gtk", action="store_true", help="skip the GTK themes")
     a = ap.parse_args()
     accents = list(MOCHA) if a.accents == "all" else [x.strip().lower() for x in a.accents.split(",")]
     flavours = list(PALETTES) if a.flavours == "all" else [x.strip().lower() for x in a.flavours.split(",")]
@@ -1355,6 +1380,8 @@ def main():
                     build_plasma_style(x, fl)
                 if not a.no_global:
                     build_global_theme(x, fl)
+                if not a.no_gtk:
+                    build_gtk(x, fl)
 
 
 if __name__ == "__main__":

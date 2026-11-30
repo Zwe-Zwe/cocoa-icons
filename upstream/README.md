@@ -25,3 +25,11 @@ tar -C ~/.local/share/icons --sort=name --owner=0 --group=0 --numeric-owner \
 CachyOS's own icons, copied unchanged from the installed packages and embedded
 as they are by `src/apps.py`: `org.cachyos.hello.svg` (cachyos-hello) and
 `cachy-update-blue.svg` (cachy-update), both GPL-3.0-or-later. See `../CREDITS.md`.
+
+## `adwaita-gtk3/`
+
+The Adwaita stylesheet built into GTK 3.24.52 (`gtk-contained.css`,
+`gtk-contained-dark.css`), extracted unchanged with
+`gresource extract /usr/lib/libgtk-3.so.0 /org/gtk/libgtk/theme/Adwaita/<file>`.
+`src/gtk.py` recolours it and points its `assets/` images back at GTK's own
+resources. LGPL-2.1-or-later. See `../CREDITS.md`.

@@ -54,6 +54,14 @@ both **GPL-3.0-or-later**. The one-colour CachyOS glyphs (16 px, tray, symbolic)
 use the exact outline and circles of that logo. The CachyOS name and logo belong
 to the CachyOS project.
 
+## GTK 3 Adwaita stylesheet (`upstream/adwaita-gtk3/`)
+
+The GTK themes are built on the Adwaita stylesheet shipped inside GTK 3.24
+(`gtk-contained.css` and `gtk-contained-dark.css`, extracted unchanged from
+libgtk-3), **LGPL-2.1-or-later**, by the GTK and GNOME teams. `src/gtk.py`
+recolours it to Catppuccin and adds the Cocoa layer; the built `gtk.css` files
+stay under that licence.
+
 This project is not affiliated with or endorsed by the Catppuccin organisation.
 
 ## New in this project

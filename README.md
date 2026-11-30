@@ -8,7 +8,7 @@ shows the real level. Comes in Mocha, Macchiato, Frappé and the light Latte,
 each with all 14 accents, plus a matching KDE colour scheme and cursor theme
 for every one, a minimal window decoration per flavour and a Plasma Style
 (panel, popups, task buttons) per flavour and accent, all tied together by a
-Global Theme that sets them in one click.
+Global Theme that sets them in one click, and a GTK theme so GTK apps match.
 
 ![preview](docs/preview.png)
 
@@ -38,6 +38,8 @@ Plasma Styles come as `Cocoa-Plasma-Styles`: extract it into
 `Cocoa-Global-Themes` goes into `~/.local/share/plasma/look-and-feel`; it needs
 the other parts installed, plus the matching scheme from `extras/color-schemes`
 in `~/.local/share/color-schemes` (`./install.sh` does all of this).
+`Cocoa-GTK-Themes` goes into `~/.local/share/themes`; pick one under Application
+Style > Configure GNOME/GTK Application Style.
 
 | Folder | Shows up as | Accent |
 |---|---|---|
@@ -62,7 +64,8 @@ Requirements: Python 3.12+, Pillow, `rsvg-convert` (librsvg).
 ./build.py variants --accents teal,sky  # more accents ('all' for all 14)
 ./build.py variants --flavours latte,frappe --accents mauve      # other flavours ('all')
 ./install.sh                            # copy every built theme into ~/.local/share/icons
-./install.sh mauve frappe-blue          # or: just these, with their bases, cursors, decoration, Plasma Style and Global Theme
+./install.sh mauve frappe-blue          # or: just these, with their bases, cursors, decoration, Plasma Style, Global Theme and GTK theme
+./install.sh --gtk4 mauve               # also give GTK 4 / libadwaita apps the Cocoa colours
 ```
 
 ## Features
@@ -144,7 +147,7 @@ Requirements: Python 3.12+, Pillow, `rsvg-convert` (librsvg).
   listed as Cocoa Mauve under Global Theme. *Appearance settings* sets the
   colour scheme, Plasma Style, window decoration, icons, cursors and splash
   screen (the application style stays Breeze in the Cocoa colours; wallpaper,
-  fonts, lock screen and login are left alone). *Desktop
+  fonts, the GTK theme, lock screen and login are left alone). *Desktop
   and window layout* adds the Cocoa panel: one 44 px panel at the bottom with
   the launcher, an icons-only task manager (Dolphin, your browser, Konsole,
   Discover, System Settings), the tray and a clock with the date below.
@@ -153,6 +156,20 @@ Requirements: Python 3.12+, Pillow, `rsvg-convert` (librsvg).
   drawn by Cocoa: `install.sh` copies the icon named by `LOGO=` in
   `/etc/os-release` (on CachyOS, the CachyOS logo). Without one, the Plasma
   logo is shown.
+- **GTK theme.** One per flavour and accent (`Cocoa-Mauve-GTK`, …). GTK 3 apps
+  get the full look: Mantle header bars, flat Surface0 buttons, 3 px corners,
+  an accent ring on focused entries, accent suggested buttons, switches,
+  checks, sliders and progress bars, and the colour scheme's selection colour
+  on selected rows. It is GTK's own Adwaita stylesheet with every colour moved
+  onto the Catppuccin palette, plus the Cocoa layer on top. GTK 4 / libadwaita
+  apps ignore GTK themes, so they get colours only: `./install.sh --gtk4`
+  copies `cocoa.css` into `~/.config/gtk-4.0` and imports it from `gtk.css`
+  (it backs up an existing `gtk.css` as `gtk.css.before-cocoa`). Their shapes
+  stay libadwaita's. Remove the `@import 'cocoa.css';` line to undo.
+- **Lock screen and login.** Not themed by Cocoa. Plasma's own lock screen
+  already has the centred layout and picks up the Cocoa colours and Plasma
+  Style. For the login screen, use System Settings > Login Screen to copy your
+  Plasma settings to it.
 - **Fallbacks.** Missing icons come from Papirus-Dark, then breeze-dark, then
   hicolor.
 
@@ -192,6 +209,8 @@ upstream/catppuccin-cursors/  vendored Catppuccin cursors (GPL-2.0), recoloured 
 src/decoration.py        the Aurorae window decoration generator
 src/plasmastyle.py       the Plasma Style generator
 src/globaltheme.py       the Global Theme generator
+src/gtk.py               the GTK theme generator (GTK 3 theme, libadwaita colours)
+upstream/adwaita-gtk3/   vendored GTK 3 Adwaita stylesheet (LGPL-2.1-or-later), recoloured by src/gtk.py
 extras/color-schemes/    matching KDE colour schemes (56)
 tools/audit.py           lists installed apps by style (original, tile, missing)
 tools/sheet.py           renders review sheets (apps, devices, folders, ...) into docs/sheets
