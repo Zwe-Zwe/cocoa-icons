@@ -198,6 +198,7 @@ build.py                 builder: upstream snapshot -> build/Cocoa-{Base,Pink,..
 install.sh               copy built themes into ~/.local/share/icons
 src/glyphs.py            hand-drawn glyphs (apps, symbolic, device tiles)
 src/apps.py              app icons drawn on their originals
+src/sysicons.py          System Settings icons in Cocoa's own style
 src/aliases.tsv          name -> existing icon aliases
 src/mime_icons.txt       file-type icon names that get the Cocoa page
 src/tile_apps.txt        apps whose upstream glyph gets the tile treatment

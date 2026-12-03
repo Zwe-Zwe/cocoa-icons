@@ -39,6 +39,14 @@ colour schemes.
   Camera, Emoji Selector, nvtop, the Qt V4L2 tools and Kingdom Come:
   Deliverance; Android Studio installed by JetBrains Toolbox uses the Android
   Studio drawing.
+- System Settings icons have their own Cocoa look: each settings group gets a
+  Catppuccin colour, drawn as a line glyph on a soft tinted square (Appearance
+  mauve, Input peach, Devices teal, Network sapphire, Windows blue, Search
+  lavender, Security green, Power yellow, System sky, Region flamingo, Help
+  pink). 71 glyphs cover 120 icon names: every sidebar category and page, plus
+  KRunner, About this System, Day-Night Cycle and Legacy X11 (`src/sysicons.py`).
+  App icons stay on their originals, and other icons that only linked to a
+  settings icon keep the drawing they had.
 - The Claude desktop app is drawn on its original icon: the cream mark (Simple
   Icons) on a terracotta square, in each flavour's peach.
 - CachyOS: the Hello and Cachy-Update app icons are now CachyOS's original

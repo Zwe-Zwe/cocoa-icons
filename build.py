@@ -331,6 +331,63 @@ def build_app_icons(dst, flavour, rep=None):
             rep["added"].append(f"apps/64/{main}.svg")
     log(f"app icons: {n} drawn on their originals ({FLAVOUR_TITLES[flavour]})")
 
+# ------------------------------------------------------------ system icons
+# System Settings categories and pages in Cocoa's own style (src/sysicons.py):
+# each settings group has its own Catppuccin colour. Written per flavour at 64
+# and 16 px (16 with a bolder stroke); colours are nudged off the palette so the
+# accent/highlight swaps of build_variant leave them alone.
+def build_system_icons(dst, flavour):
+    import sysicons, apps
+    owned = {n for names in apps.NAMES.values() for n in names}   # app icons stay original
+    c = PALETTES[flavour]
+    light = int(c["base"][1:3], 16) > 0x80
+    swap = {UPSTREAM_ACCENT.lower(), BASE_HIGHLIGHT.lower()}
+    keep = lambda v: nudge(v) if v.lower() in swap else v
+    mine = {x for names in sysicons.NAMES.values() for x in names}
+    # other names that link to one we redraw (apps such as Gourmet or YaST that
+    # upstream pointed at a settings icon) keep the drawing they had
+    links = {}
+    for root, dirs, files in os.walk(dst):
+        for f in dirs + files:
+            q = os.path.join(root, f)
+            if os.path.islink(q):
+                links.setdefault(os.path.normpath(os.path.join(root, os.readlink(q))), []).append(q)
+
+    def keep_followers(p):
+        fol = [q for q in links.pop(p, []) if os.path.basename(q)[:-4] not in mine]
+        if not fol:
+            return
+        if os.path.islink(p):
+            home = os.path.normpath(os.path.join(os.path.dirname(p), os.readlink(p)))
+        else:
+            home = fol.pop(0)
+            os.remove(home)
+            shutil.move(p, home)
+        for q in fol:
+            os.remove(q)
+            os.symlink(os.path.relpath(home, os.path.dirname(q)), q)
+        links.setdefault(home, []).extend(fol)
+
+    n = kept = 0
+    for key, names in sysicons.NAMES.items():
+        names = [x for x in names if x not in owned]
+        for size, width in (("64", 4.0), ("16", 5.0)):
+            d = os.path.join(dst, "apps", size)
+            if not os.path.isdir(d) or os.path.islink(d):
+                continue
+            svg = sysicons.icon(key, c, light, width, keep)
+            for name in names:
+                p = os.path.join(d, f"{name}.svg")
+                if os.path.lexists(p):
+                    kept += len(links.get(p, []))
+                    keep_followers(p)
+                    if os.path.lexists(p):
+                        os.remove(p)
+                open(p, "w", encoding="utf-8").write(svg)
+        n += len(names)
+    log(f"system icons: {n} names in Cocoa's settings style, {kept} linked names kept as they were "
+        f"({FLAVOUR_TITLES[flavour]})")
+
 # ------------------------------------------------------------ device tiles
 # 64px device icons (drives, USB, phones, printers, ...) and the Trash were loud
 # teal tiles upstream; they become Cocoa tiles with the device's own one-colour
@@ -995,6 +1052,7 @@ def build_base(src):
     drop_app_shadows(dst)
     desktop_folder(dst)
     build_app_icons(dst, "mocha", rep)
+    build_system_icons(dst, "mocha")
     normalise_sizes(dst)
     pin_classes(dst)
     apps_22(dst)
@@ -1169,6 +1227,7 @@ def build_flavour_base(flavour):
                     n_ref += 1
         dn[:] = [d for d in dn if not os.path.islink(os.path.join(dp, d))]
     build_app_icons(dst, flavour)
+    build_system_icons(dst, flavour)
     head, secs = read_index(os.path.join(src, "index.theme"))
     main = next(x for x in secs if x[0] == "Icon Theme")[1]
     set_key(main, "Name", f"{DISPLAY} {FLAVOUR_TITLES[flavour]} Base")
