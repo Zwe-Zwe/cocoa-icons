@@ -69,8 +69,24 @@ Rectangle {{
     color: "{bg}"
     property int stage
 
-    // ksplash counts up to 6 stages while the session starts
-    readonly property real progress: Math.min(1, Math.max(0, stage / 6))
+    // ksplash counts up to 6 stages while the session starts, but they come in
+    // bursts with long gaps, so the line would sit still. It also creeps forward
+    // on its own (fast at first, slowing down, never past 90 %) and each stage
+    // jumps it ahead; it never moves backwards.
+    property real creep: 0
+    property real staged: Math.min(1, Math.max(0, stage / 6))
+    Behavior on staged {{
+        NumberAnimation {{ duration: Kirigami.Units.veryLongDuration; easing.type: Easing.OutCubic }}
+    }}
+    readonly property real progress: Math.max(creep, staged)
+
+    NumberAnimation on creep {{
+        from: 0
+        to: 0.9
+        duration: 9000
+        easing.type: Easing.OutQuad
+        running: true
+    }}
 
     Item {{
         id: content
@@ -116,8 +132,25 @@ Rectangle {{
                     radius: parent.radius
                     color: "{accent}"
                     width: Math.max(height, parent.width * root.progress)
-                    Behavior on width {{
-                        NumberAnimation {{ duration: Kirigami.Units.veryLongDuration; easing.type: Easing.OutCubic }}
+                    // a soft highlight sweeping along the filled part
+                    clip: true
+                    Rectangle {{
+                        width: line.width * 0.25
+                        height: parent.height
+                        x: -width
+                        gradient: Gradient {{
+                            orientation: Gradient.Horizontal
+                            GradientStop {{ position: 0; color: "transparent" }}
+                            GradientStop {{ position: 0.5; color: Qt.rgba(1, 1, 1, 0.4) }}
+                            GradientStop {{ position: 1; color: "transparent" }}
+                        }}
+                        NumberAnimation on x {{
+                            from: -line.width * 0.25
+                            to: line.width
+                            duration: 1400
+                            loops: Animation.Infinite
+                            running: true
+                        }}
                     }}
                 }}
             }}

@@ -86,7 +86,9 @@ colour schemes.
   colours.
 - Splash screen, part of each Global Theme: the operating system's own logo
   (from `LOGO=` in `/etc/os-release`, copied by `install.sh`) over a thin
-  accent line that fills as Plasma starts; the Plasma logo when there is none.
+  accent line that fills as Plasma starts (it creeps forward between Plasma's
+  start-up stages, with a soft highlight sweeping along it, so it never sits
+  still); the Plasma logo when there is none.
 - Apps with several windows show two grey satellite dots either side of
   their task indicator (Plasma's group-expander overlay).
 - Colour schemes aligned with the decoration and Plasma Style: the selection
