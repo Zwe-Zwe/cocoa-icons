@@ -26,6 +26,13 @@ CachyOS's own icons, copied unchanged from the installed packages and embedded
 as they are by `src/apps.py`: `org.cachyos.hello.svg` (cachyos-hello) and
 `cachy-update-blue.svg` (cachy-update), both GPL-3.0-or-later. See `../CREDITS.md`.
 
+## `storyteller/`
+
+The Craft apps' own icons (ArtCraft, Craft Anything, DeckCraft, GridCraft,
+PdfCraft, WordCraft and MailCraft), copied unchanged from the installed packages.
+`src/apps.py` draws them on their own shapes with the colours swapped for
+Catppuccin ones. All MIT OR Apache-2.0. See `../CREDITS.md`.
+
 ## `adwaita-gtk3/`
 
 The Adwaita stylesheet built into GTK 3.24.52 (`gtk-contained.css`,

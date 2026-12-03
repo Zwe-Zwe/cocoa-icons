@@ -13,10 +13,7 @@ btop
 btrfs-assistant
 cachy-update-blue
 cachyos-pi
-calibre-ebook-edit
 calibre-gui
-calibre-viewer
-camera-photo
 chatgpt
 chromium
 cider
@@ -67,7 +64,6 @@ mpv
 mullvad-vpn
 nvidia-settings
 nvim
-nvtop
 okular
 onlyoffice-desktopeditors
 org.cachyos.hello
@@ -83,13 +79,10 @@ org.pulseaudio.pavucontrol
 org.telegram.desktop
 partitionmanager
 plasmadiscover
-preferences-desktop-emoticons
 preferences-system
 qbittorrent
 qdbusviewer
 qutebrowser
-qv4l2
-qvidcap
 qwertea
 rocks.koreader.KOReader
 shelly

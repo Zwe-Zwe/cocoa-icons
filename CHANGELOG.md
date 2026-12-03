@@ -31,6 +31,14 @@ colour schemes.
   scanner, Mumble, CrossOver and Vim glyphs no longer draw blank or oversized.
   `tools/qtcheck.py` draws every icon with Qt and librsvg and flags any
   difference; CI runs it on every push.
+- The Craft apps are redrawn on their own artwork in Catppuccin colours: the
+  ArtCraft "A", Craft Anything's raven, PdfCraft's engraved lion, DeckCraft,
+  GridCraft, WordCraft and MailCraft. PdfCraft's lion, too large for Plasma to
+  draw in one piece, is split so Plasma shows it in full.
+- More apps on their originals: Exodus, calibre's E-book editor and viewer,
+  Camera, Emoji Selector, nvtop, the Qt V4L2 tools and Kingdom Come:
+  Deliverance; Android Studio installed by JetBrains Toolbox uses the Android
+  Studio drawing.
 - The Claude desktop app is drawn on its original icon: the cream mark (Simple
   Icons) on a terracotta square, in each flavour's peach.
 - CachyOS: the Hello and Cachy-Update app icons are now CachyOS's original

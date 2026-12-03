@@ -44,6 +44,12 @@ are drawn on the one-colour marks from [Simple Icons](https://simpleicons.org),
 released under **CC0 1.0**. The logos remain trademarks of their owners and are
 used only to show which app an icon opens.
 
+## Craft app artwork (`upstream/storyteller/`)
+
+The ArtCraft, Craft Anything, DeckCraft, GridCraft, PdfCraft, WordCraft
+(getartcraft.com) and MailCraft icons are drawn on the apps' own artwork,
+recoloured to the Catppuccin palette. Released under **MIT OR Apache-2.0**.
+
 ## CachyOS artwork (`upstream/cachyos/`)
 
 The CachyOS Hello and Cachy-Update icons are CachyOS's own artwork, used

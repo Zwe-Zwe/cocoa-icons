@@ -16,6 +16,7 @@ import math, os, re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SI = os.path.join(ROOT, "upstream", "simple-icons")
 CACHY = os.path.join(ROOT, "upstream", "cachyos")
+STORY = os.path.join(ROOT, "upstream", "storyteller")
 
 # key -> icon names (first is the main one; .desktop files ask for these)
 NAMES = {
@@ -91,7 +92,9 @@ NAMES = {
     "stremio": ["smartcode-stremio", "com.stremio.Stremio", "stremio"],
     "zotero": ["zotero", "org.zotero.Zotero"],
     "jetbrains": ["jetbrains-toolbox"],
-    "androidstudio": ["android-studio", "androidstudio", "com.google.AndroidStudio"],
+    # JetBrains Toolbox names its Android Studio launcher by install ID
+    "androidstudio": ["android-studio", "androidstudio", "com.google.AndroidStudio",
+                      "jetbrains-studio-e7bbc59c-f691-4b54-b02a-df06baf6567b"],
     "qt": ["designer", "linguist", "assistant", "qdbusviewer", "QtProject-designer", "QtProject-linguist", "QtProject-assistant"],
     "kdeconnect": ["kdeconnect", "org.kde.kdeconnect.app", "org.kde.kdeconnect"],
     "vscode": ["vscode", "code", "com.visualstudio.code", "visual-studio-code"],
@@ -131,6 +134,16 @@ NAMES = {
     "gridcraft": ["ai.storyteller.gridcraft", "gridcraft"],
     "pdfcraft": ["ai.storyteller.pdfcraft", "pdfcraft"],
     "wordcraft": ["ai.storyteller.wordcraft", "wordcraft"],
+    "mailcraft": ["io.github.billsecond.mailcraft", "mailcraft"],
+    "exodus": ["exodus"],
+    "calibre-ebook-edit": ["calibre-ebook-edit"],
+    "calibre-viewer": ["calibre-viewer"],
+    "camera": ["camera-photo", "org.kde.plasma.camera"],
+    "nvtop": ["nvtop"],
+    "emojier": ["preferences-desktop-emoticons", "org.kde.plasma.emojier"],
+    "qv4l2": ["qv4l2"],
+    "qvidcap": ["qvidcap"],
+    "kingdomcome": ["steam_icon_379430"],
     "geteduroam": ["app.eduroam.geteduroam"],
     "btop": ["btop"],
     "btrfs-assistant": ["btrfs-assistant"],
@@ -184,11 +197,11 @@ def si(name):
     return re.search(r' d="([^"]+)"', open(os.path.join(SI, f"{name}.svg"), encoding="utf-8").read()).group(1)
 
 
-def original(name, prefix):
+def original(name, prefix, folder=CACHY):
     """An upstream SVG embedded unchanged on the 64 grid: its own shapes, colours,
     gradients and framing. Editor metadata is dropped and ids are prefixed so two
     originals can't clash."""
-    s = open(os.path.join(CACHY, name), encoding="utf-8").read()
+    s = open(os.path.join(folder, name), encoding="utf-8").read()
     root = re.search(r"<svg\b[^>]*>", s)
     vb = re.search(r'viewBox="([^"]+)"', root.group(0)).group(1)
     inner = s[root.end():s.rindex("</svg>")]
@@ -210,6 +223,92 @@ def mark(name, fill, size=52, extra=""):
     """a Simple Icons mark centred on the 64 grid at `size` units."""
     k = size / 24; o = (64 - size) / 2
     return f'<path d="{si(name)}" fill="{fill}" transform="translate({o:g} {o:g}) scale({k:.4f})" {extra}/>'
+
+
+def _bbox(sub, start):
+    """Bounding box of one subpath's points (control points included) and the
+    current point after it; start is the current point before it."""
+    x, y = start
+    sx, sy = start
+    pts = []
+    for cmd, args in re.findall(r"([MmLlHhVvCcSsQqTtZz])([^MmLlHhVvCcSsQqTtZzAa]*)", sub):
+        a = [float(v) for v in re.findall(r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?", args)]
+        rel, C = cmd.islower(), cmd.upper()
+        if C == "Z":
+            x, y = sx, sy
+            continue
+        if C in "HV":
+            for v in a:
+                if C == "H":
+                    x = x + v if rel else v
+                else:
+                    y = y + v if rel else v
+                pts.append((x, y))
+            continue
+        step = {"M": 2, "L": 2, "T": 2, "C": 6, "S": 4, "Q": 4}[C]
+        for i in range(0, len(a) - step + 1, step):
+            seg = a[i:i + step]
+            for j in range(0, step, 2):
+                pts.append((x + seg[j], y + seg[j + 1]) if rel else (seg[j], seg[j + 1]))
+            x, y = pts[-1]
+            if C == "M" and i == 0:
+                sx, sy = x, y
+    xs, ys = [q[0] for q in pts] or [x], [q[1] for q in pts] or [y]
+    return (min(xs), min(ys), max(xs), max(ys)), (x, y)
+
+
+def split_long_paths(svg, limit=200000):
+    """Qt's SVG renderer (Plasma) silently draws nothing for a path whose data runs
+    past roughly 300,000 characters; PdfCraft's engraved lion is 450,000. Split such
+    a path into several, keeping every subpath together with the ones its box
+    contains, so the even-odd holes stay with the shape they cut into."""
+    def one(m):
+        attrs, d = m.group(1) + " ", m.group(2)
+        if len(d) <= limit:
+            return m.group(0)
+        parts = [q for q in re.split(r"(?=[Mm])", d) if q.strip()]
+        if any(q.startswith("m") for q in parts[1:]):
+            return m.group(0)          # relative moves chain the subpaths: leave whole
+        boxes, cur = [], (0, 0)
+        for q in parts:
+            b, cur = _bbox(q, cur)
+            boxes.append(b)
+        area = lambda b: (b[2] - b[0]) * (b[3] - b[1])
+        inside = lambda a, b: a[0] >= b[0] and a[1] >= b[1] and a[2] <= b[2] and a[3] <= b[3]
+        order = sorted(range(len(parts)), key=lambda i: -area(boxes[i]))
+        parent = {}
+        for k, i in enumerate(order):
+            parent[i] = None
+            for j in order[:k]:
+                if inside(boxes[i], boxes[j]):
+                    parent[i] = j
+        def root(i):
+            while parent[i] is not None:
+                i = parent[i]
+            return i
+        groups = {}
+        for i in range(len(parts)):
+            groups.setdefault(root(i), []).append(i)
+        chunks, cur_d = [], ""
+        for r in sorted(groups):
+            g = "".join(parts[i] for i in groups[r])
+            if cur_d and len(cur_d) + len(g) > limit:
+                chunks.append(cur_d)
+                cur_d = ""
+            cur_d += g
+        chunks.append(cur_d)
+        return "".join(f'<path{attrs}d="{c}"/>' for c in chunks)
+    return re.sub(r'<path\b([^>]*?)\sd="([^"]*)"\s*/>', one, svg, flags=re.S)
+
+
+def recoloured(name, prefix, colours, fit=1.0, folder=STORY):
+    """An upstream SVG on its own geometry with its colours swapped for palette
+    ones (`colours`: original hex -> palette hex), scaled by `fit` about the centre
+    so its square matches the 52-unit plates the other apps use."""
+    g = split_long_paths(original(name, prefix, folder))
+    for k, v in colours.items():
+        g = re.sub(re.escape(k), v, g, flags=re.I)
+    return g if fit == 1 else f'<g transform="translate(32 32) scale({fit}) translate(-32 -32)">{g}</g>'
 
 
 def icons(c, night):
@@ -557,23 +656,88 @@ def icons(c, night):
     I["torbrowser"] = under() + mark("torbrowser", c["mauve"], 54)
     # ---------------------------------------------------------------- batch 3b
     # the Craft apps: the coloured squares with their own pictures
-    I["artcraft"] = f'<path d="M12,50L29,12H38L52,50H43L33,24L26,39H37L40,50Z" fill="{c["blue"]}"/>'
-    I["craft-anything"] = (sq(c["blue"], 13) +
-        f'<path d="M14,52C14,36 21,24 34,21C41,19.5 47,22 53,28L45,30.5C47,37 45,45 38,52Z" fill="{N["crust"]}"/>'
-        f'<circle cx="38" cy="28" r="2.2" fill="{paper}"/><path d="M45,30.5L53,28" {stroke(N["surface2"], 1.6)}/>')
-    I["deckcraft"] = (sq(c["peach"], 13) + f'<rect x="15" y="15" width="34" height="24" rx="2" fill="{paper}"/>'
-        f'<path d="M22,34V28M28,34V24M34,34V27" {stroke(c["red"], 3.4)}/>'
-        f'<circle cx="41" cy="22.5" r="2.4" fill="{c["red"]}"/><path d="M32,39V49M25,49H39" {stroke(c["base"], 2.6)}/>')
-    I["gridcraft"] = (sq(c["green"], 13) + f'<rect x="17" y="13" width="30" height="38" rx="2" fill="{paper}" transform="rotate(-6 32 32)"/>'
-        f'<path d="M21,22H43M21,29H43M21,36H43M21,43H43M29,17V47M37,17V47" {stroke(ink(.45), 1.4)} transform="rotate(-6 32 32)"/>')
-    I["pdfcraft"] = (sq(c["red"], 13) + f'<circle cx="32" cy="33" r="18" fill="{paper}"/>'
-        + "".join(f'<circle cx="{32 + 17 * math.cos(a * 0.5236):.1f}" cy="{33 + 17 * math.sin(a * 0.5236):.1f}" r="4" fill="{paper}"/>' for a in range(12))
-        + f'<circle cx="32" cy="35" r="10.5" fill="{mix(c["yellow"], paper, .45)}"/>'
-        f'<circle cx="28" cy="32" r="1.6" fill="{N["crust"]}"/><circle cx="36" cy="32" r="1.6" fill="{N["crust"]}"/>'
-        f'<path d="M29.5,38H34.5L32,41Z" fill="{N["crust"]}"/>')
-    I["wordcraft"] = (sq(c["blue"], 13) + f'<rect x="16" y="12" width="26" height="36" rx="2" fill="{paper}"/>'
-        f'<path d="M21,20H37M21,26H37M21,32H33M21,38H30" {stroke(ink(.45), 2)}/>'
-        f'<path d="M48,24L33,45L31,51L37,47L52,27Z" fill="{N["crust"]}"/>')
+    cream, ink0 = paper, N["crust"]
+    I["artcraft"] = recoloured("ai.storyteller.artcraft-launcher.svg", "art-", {"#4e7bfb": c["blue"]})
+    I["craft-anything"] = recoloured("ai.storyteller.craft-anything.svg", "cra-",
+        {"#4e7bfb": c["blue"], "#101014": ink0, "#f2f1ee": cream}, 52 / 64)
+    I["deckcraft"] = recoloured("ai.storyteller.deckcraft.svg", "dec-",
+        {"#f26b1d": c["peach"], "#0b0b0c": ink0, "#efe9dc": cream}, 52 / 60)
+    I["gridcraft"] = recoloured("ai.storyteller.gridcraft.svg", "gri-",
+        {"#1f9d55": c["green"], "#0b0b0c": ink0, "#efe9dc": cream}, 52 / 64)
+    I["pdfcraft"] = recoloured("ai.storyteller.pdfcraft.svg", "pdf-",
+        {"#b70228": c["red"], "#0b0b0c": ink0, "#efe9dc": cream}, 52 / 64)
+    I["wordcraft"] = recoloured("ai.storyteller.wordcraft.svg", "wor-",
+        {"#3b5bdb": c["blue"], "#0b0b0c": ink0, "#efe9dc": cream}, 52 / 64)
+    # MailCraft: its stacked pages and the calendar page with the envelope, flat
+    lt = lambda t: mix(c["blue"], cream, t)
+    I["mailcraft"] = (
+        '<clipPath id="mcp"><rect x="675" y="525" width="990" height="820" rx="52"/></clipPath>'
+        f'<g transform="translate(6 6) scale({52 / 1730:.6f}) translate(-102.5 -95)">'
+        f'<rect x="105" y="95" width="1725" height="1730" rx="360" fill="{c["blue"]}"/>'
+        f'<path d="M291.6 546.0 Q278 452 372.0 438.2 L1406.0 285.8 Q1500 272 1515.4 365.7 L1674.6 1336.3 Q1690 1430 1596.4 1446.2 L543.6 1628.8 Q450 1645 436.4 1551.0 Z" fill="{lt(.55)}"/>'
+        f'<path d="M606.9 453.4 Q625 355 722.6 377.0 L1437.4 538.0 Q1535 560 1556.4 657.7 L1683.6 1237.3 Q1705 1335 1606.7 1353.5 L498.3 1561.5 Q400 1580 418.1 1481.6 Z" fill="{lt(.25)}"/>'
+        f'<path d="M596.8 403.3 Q615 305 712.3 328.0 L1427.7 497.0 Q1525 520 1547.0 617.6 L1673.0 1177.4 Q1695 1275 1596.7 1293.5 L488.3 1501.5 Q390 1520 408.2 1421.7 Z" fill="{lt(.7)}"/>'
+        f'<rect x="675" y="525" width="990" height="820" rx="52" fill="{deep("blue", .45)}"/>'
+        f'<g clip-path="url(#mcp)" stroke="{lt(.85)}" stroke-width="9" stroke-linejoin="round">'
+        f'<rect x="690" y="540" width="960" height="125" rx="40" fill="{c["sapphire"]}"/>'
+        f'<rect x="690" y="610" width="960" height="55" fill="{c["sapphire"]}" stroke="none"/>'
+        f'<path d="M775 735 L1565 735 L1170 1043 Z" fill="{mix(c["sapphire"], cream, .4)}"/>'
+        f'<path d="M688 752 L1003 997 L688 1243 Z" fill="{c["sapphire"]}"/>'
+        f'<path d="M1652 752 L1337 997 L1652 1243 Z" fill="{c["sapphire"]}"/>'
+        f'<path d="M712 1332 L1058 1052 L1170 1137 L1282 1052 L1628 1332 Z" fill="{c["sapphire"]}"/></g>'
+        f'<circle cx="907" cy="572" r="68" fill="{deep("blue", .45)}"/><circle cx="1430" cy="572" r="68" fill="{deep("blue", .45)}"/>'
+        f'<rect x="872" y="446" width="70" height="156" rx="35" fill="{lt(.85)}"/>'
+        f'<rect x="1395" y="446" width="70" height="156" rx="35" fill="{lt(.85)}"/></g>')
+    # Exodus: the X of four chevrons, sky blue to violet
+    I["exodus"] = (
+        f'<defs><linearGradient id="exg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="{c["sapphire"]}"/>'
+        f'<stop offset="1" stop-color="{c["mauve"]}"/></linearGradient></defs>'
+        f'<path transform="translate(6 6) scale({52 / 264:.6f})" fill="url(#exg)" d="M185.06,132 L264,210.86 L236.2,210.86 '
+        'C231.42,210.87 226.84,208.97 223.46,205.6 L149.82,132 L223.46,58.34 C226.84,54.97 231.42,53.07 236.2,53.08 L264,53.08 Z '
+        'M40.52,58.34 C37.14,54.97 32.57,53.08 27.8,53.08 L0,53.08 L78.92,132 L0,210.86 L27.8,210.86 C32.57,210.86 37.14,208.97 40.52,205.6 '
+        'L114.18,132 Z M132,149.82 L58.34,223.48 C54.97,226.86 53.08,231.43 53.08,236.2 L53.08,264 L132,185.08 L210.92,264 L210.92,236.2 '
+        'C210.92,231.43 209.02,226.85 205.64,223.48 Z M132,114.18 L205.64,40.52 C209.02,37.15 210.92,32.57 210.92,27.8 L210.92,0 L132,78.92 '
+        'L53.08,0 L53.08,27.8 C53.08,32.57 54.97,37.14 58.34,40.52 Z"/>')
+    # calibre's editor and viewer: its book with a wrench / a magnifier
+    book = (f'<g transform="translate(-4 2) scale(.9)">{I["calibre"]}</g>')
+    I["calibre-ebook-edit"] = (book +
+        f'<path d="M30,54L48,30" {stroke(N["overlay2"], 6)}/>'
+        f'<path d="M45,16A9,9 0 1,0 57,29L52,28L50,26L49,21Z" fill="{N["overlay2"]}"/>')
+    I["calibre-viewer"] = (book +
+        f'<circle cx="43" cy="36" r="11" fill="{c["sapphire"]}" fill-opacity=".45"/>'
+        f'<circle cx="43" cy="36" r="11" {stroke(N["overlay2"], 4)}/>'
+        f'<path d="M51,44L58,52" {stroke(N["overlay2"], 6)}/>')
+    # Camera: the light body with the big blue lens
+    I["camera"] = (
+        f'<rect x="7" y="18" width="50" height="34" rx="5" fill="{cream}"/>'
+        f'<rect x="7" y="18" width="50" height="7" rx="3" fill="{N["surface1"]}"/><rect x="45" y="14" width="8" height="5" rx="1.5" fill="{N["surface1"]}"/>'
+        f'<circle cx="28" cy="36" r="13" fill="{N["crust"]}"/><circle cx="28" cy="36" r="9" fill="{c["blue"]}"/>'
+        f'<circle cx="28" cy="36" r="4.5" fill="{deep("blue", .6)}"/><circle cx="25" cy="33" r="1.8" fill="{cream}" fill-opacity=".8"/>'
+        f'<circle cx="50" cy="31" r="2.2" fill="{c["red"]}"/>')
+    # nvtop: the white box with NVTOP, the N in violet
+    I["nvtop"] = (
+        f'<rect x="6" y="14" width="52" height="36" rx="5" fill="{cream}"{edge}/>'
+        f'<path d="M10,40V24L17,40V24" {stroke(c["mauve"], 2.6)}/>'
+        f'<path d="M19,24L22.5,40L26,24M28,24H35M31.5,24V40M46,40V24H49.5A3.8,3.8 0 0 1 49.5,31.6H46" {stroke(N["crust"], 2.6)}/>'
+        f'<rect x="37" y="24" width="6.4" height="16" rx="3.2" {stroke(N["crust"], 2.6)}/>')
+    # Emoji Selector: the yellow smiley
+    I["emojier"] = (
+        f'<circle cx="32" cy="32" r="25" fill="{c["yellow"]}"/>'
+        f'<ellipse cx="24" cy="26" rx="3" ry="4" fill="{N["crust"]}"/><ellipse cx="40" cy="26" rx="3" ry="4" fill="{N["crust"]}"/>'
+        f'<path d="M20,38Q32,49 44,38" {stroke(N["crust"], 3.4)}/>')
+    # the V4L2 test and capture tools: the beige box with its light screen
+    box = (f'<rect x="7" y="12" width="50" height="38" rx="6" fill="{mix(mix(c["yellow"], c["peach"], .35), N["crust"], .35)}"/>'
+           f'<rect x="13" y="18" width="38" height="26" rx="3" fill="{cream}"/>'
+           f'<rect x="13" y="50" width="7" height="4" rx="1" fill="{N["crust"]}"/><rect x="44" y="50" width="7" height="4" rx="1" fill="{N["crust"]}"/>')
+    I["qv4l2"] = box
+    I["qvidcap"] = box
+    # Kingdom Come: Deliverance: the red seal with the crowned sword in gold
+    gold = c["yellow"]
+    I["kingdomcome"] = (
+        f'<circle cx="32" cy="32" r="26" fill="{deep("red", .45)}"/><circle cx="32" cy="32" r="22.5" {stroke(gold, 1.8)}/>'
+        f'<path d="M23,21L23,14L27.5,18L32,12L36.5,18L41,14L41,21Z" fill="{gold}"/>'
+        f'<rect x="30" y="24" width="4" height="27" rx="1" fill="{gold}"/><rect x="22" y="28" width="20" height="3.2" rx="1.2" fill="{gold}"/>'
+        f'<path d="M30,51L32,55L34,51Z" fill="{gold}"/>')
     I["geteduroam"] = "".join(
         f'<path d="M32,{54 - i * 3}C{14 + i * 3},{40 - i},{8 + i * 3},{30 - i},{8 + i * 3},{22}A{10 - i * 1.4},{10 - i * 1.4} 0 0 1 32,{17 + i * 2}'
         f'A{10 - i * 1.4},{10 - i * 1.4} 0 0 1 {56 - i * 3},22C{56 - i * 3},{30 - i} {50 - i * 3},{40 - i} 32,{54 - i * 3}Z" {stroke(c["overlay2"], 2.4)}/>'
@@ -680,8 +844,8 @@ def defs_first(body):
     masks = []
     for cid, inner in rx.findall(body):
         inner = re.sub(r'\s(?:fill|style)="[^"]*"', "", inner)
-        masks.append(f'<mask id="{cid}" maskUnits="userSpaceOnUse" x="-64" y="-64" '
-                     f'width="192" height="192"><g fill="#fff">{inner}</g></mask>')
+        masks.append(f'<mask id="{cid}" maskUnits="userSpaceOnUse" x="-8192" y="-8192" '
+                     f'width="16384" height="16384"><g fill="#fff">{inner}</g></mask>')
     if not masks:
         return body
     body = rx.sub("", body)
