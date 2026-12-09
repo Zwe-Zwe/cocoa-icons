@@ -94,8 +94,8 @@ def main():
         d.text((x + 20, y + 48), a.capitalize(), fill=build.MOCHA[a], font=font(22))
         img.alpha_composite(render(find(th, "folder", ["places/64"]), 96), (x + 20, y + 90))
         img.alpha_composite(render(find(th, "helium-browser", ["apps/64"]), 64), (x + 130, y + 106))
-        for j, n in enumerate(["battery-070-charging", "audio-volume-high", "bluetooth-active"]):
-            img.alpha_composite(render(find(th, n, ["panel/24", "status/symbolic"]), 28),
+        for j, n in enumerate(["system-shutdown", "system-reboot", "media-playback-playing"]):
+            img.alpha_composite(render(find(th, n, ["apps/16", "status/16", "status/symbolic"]), 28),
                                 (x + 22 + j * 44, y + 210))
     y = 930
     d.text((pad, y), "Flavours: Mocha, Macchiato, Frappé, Latte", fill=SUB, font=font(18))

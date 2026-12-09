@@ -3,11 +3,13 @@
 Release notes for each version. The text under a version heading becomes
 the GitHub release notes when that version is tagged (`v1.0.0` → `## 1.0.0`).
 
-## 1.1.0 (2026-11-30)
+## 1.1.0 (2026-12-09)
 
-More apps get the Cocoa tile (about 580 icon names, up from about 270), plus
-folder colours, file types, device tiles, three more flavours and matching
-colour schemes.
+Cocoa grows from an icon theme into a full Plasma look: 156 apps drawn on
+their own originals, three more flavours, System Settings icons in Cocoa's own
+style, tray glyphs that follow the panel, and a matching colour scheme,
+cursor theme, window decoration, Plasma Style, Global Theme, GTK theme and
+splash screen for every flavour and accent.
 
 - ~120 popular apps now use their upstream one-colour glyph on a Mocha tile: VS
   Code, Discord, OBS, Krita, Inkscape, Blender, Audacity, VLC, Chrome, Brave,
@@ -82,7 +84,7 @@ colour schemes.
   …), the Catppuccin cursors (Volantes-based, GPL-2.0) recoloured by the build:
   46 cursors and 74 alternative names, SVG cursors plus Xcursor files at
   24–96 px. Built with the icons, bundled in each archive, installed to `~/.icons`.
-- App icons drawn on their originals: 143 apps (the popular ones and nearly
+- App icons drawn on their originals: 156 apps (the popular ones and nearly
   every app installed on the author's system) keep their
   own icon (shape, logo, brand hue in Catppuccin colours, no tile unless the
   original has one), generated per flavour by `src/apps.py`; Simple Icons marks
