@@ -60,6 +60,8 @@ colour schemes.
   connected), swaps them in with `sudo`, keeps the originals and adds a pacman
   hook so updates get them again; `sudo cocoa-tray uninstall` puts everything
   back.
+- Antigravity (its flared arch, warm to cool, on a paper square) and WeChat (two
+  chat bubbles on a green square) are drawn on their originals.
 - The Claude desktop app is drawn on its original icon: the cream mark (Simple
   Icons) on a terracotta square, in each flavour's peach.
 - CachyOS: the Hello and Cachy-Update app icons are now CachyOS's original

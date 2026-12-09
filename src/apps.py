@@ -180,6 +180,8 @@ NAMES = {
     "virt-viewer": ["virt-viewer"],
     "webapp-manager": ["webapp-manager"],
     "yazi": ["yazi"],
+    "antigravity": ["antigravity", "google-antigravity"],
+    "wechat": ["wechat-universal", "wechat", "com.tencent.WeChat", "com.qq.weixin"],
 }
 
 
@@ -832,6 +834,27 @@ def icons(c, night):
     I["yazi"] = (f'<circle cx="32" cy="32" r="26" fill="{c["peach"]}"/>'
         f'<path d="M18,40Q18,30 28,30Q26,22 33,19Q41,17 42,25L48,27L42,30Q47,34 46,42Q44,49 32,49Q18,49 18,40Z" fill="{c["yellow"]}"/>'
         f'<circle cx="37" cy="24" r="1.6" fill="{N["crust"]}"/>')
+    # Antigravity: the paper square with its flared arch, warm at the top to cool at
+    # the feet; on Cocoa's lavender paper (dark flavours) the colours step deeper
+    dk = lambda k, t: c[k] if light else mix(c[k], N["crust"], t)
+    arch = ("M12.5,47.5C17.5,46 21.5,32 25.5,22C28.5,14.5 35.5,14.5 38.5,22C42.5,32 46.5,46 51.5,47.5"
+            "C52.5,49.5 50,51 47,50C43.5,49 41.5,45.5 39.5,41C37,35.5 35,31.5 32,31.5C29,31.5 27,35.5 24.5,41"
+            "C22.5,45.5 20.5,49 17,50C14,51 11.5,49.5 12.5,47.5Z")
+    I["antigravity"] = (
+        f'<defs><linearGradient id="agg" x1="0" y1="16" x2="0" y2="50" gradientUnits="userSpaceOnUse">'
+        f'<stop offset="0" stop-color="{dk("red", .12)}"/><stop offset=".45" stop-color="{dk("mauve", .22)}"/>'
+        f'<stop offset="1" stop-color="{dk("blue", .25)}"/></linearGradient></defs>'
+        f'<rect x="6.5" y="6.5" width="51" height="51" rx="13" fill="{paper}"{edge}/><path d="{arch}" fill="url(#agg)"/>')
+    # WeChat: the green square with two chat bubbles, the front one cut clear of the back
+    wb = ("M27,14C17.6,14 10,20.4 10,28.3C10,32.8 12.5,36.8 16.4,39.4L15,44.2L20.6,41.4C22.6,42 24.7,42.4 27,42.4"
+          "C36.4,42.4 44,36 44,28.2C44,20.4 36.4,14 27,14Z")
+    ws = ("M41,30.5C33.3,30.5 27,35.7 27,42.1C27,48.5 33.3,53.7 41,53.7C42.8,53.7 44.5,53.4 46.1,52.9L50.6,55.2L49.5,51.2"
+          "C52.9,49.1 55,45.8 55,42.1C55,35.7 48.7,30.5 41,30.5Z")
+    I["wechat"] = (sq(c["green"], 13) + f'<path d="{wb}" fill="{c["base"]}"/>'
+        f'<path d="{ws}" fill="{c["green"]}" stroke="{c["green"]}" stroke-width="5.2" stroke-linejoin="round"/>'
+        f'<path d="{ws}" fill="{c["base"]}"/>'
+        f'<circle cx="21" cy="25" r="2.4" fill="{c["green"]}"/><circle cx="32.5" cy="25" r="2.4" fill="{c["green"]}"/>'
+        f'<circle cx="36" cy="39.5" r="2" fill="{c["green"]}"/><circle cx="46" cy="39.5" r="2" fill="{c["green"]}"/>')
     return {k: f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 64 64" id="cocoa-app">{defs_first(v)}</svg>' for k, v in I.items()}
 
 
