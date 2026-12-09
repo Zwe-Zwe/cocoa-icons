@@ -257,14 +257,13 @@ def _():
     return cachy_c()
 
 
-@app("cachy-update-blue", "#30c6b6", "#108578",
-     tray=["cachy-update-blue", "cachy-update"])
+# (their tray icons, with coloured badges, come from src/tray.py)
+@app("cachy-update-blue", "#30c6b6", "#108578")
 def _():
     return cachy_c(6.8, 7.4, 5.6, 3.4, dots=False) + badge_check(11.6, 11.6, 3.6)
 
 
-@app("cachy-update_updates-available-blue", "#30c6b6", "#108578",
-     tray=["cachy-update_updates-available-blue", "cachy-update_updates-available"])
+@app("cachy-update_updates-available-blue", "#30c6b6", "#108578")
 def _():
     return cachy_c(6.8, 7.4, 5.6, 3.4, dots=False) + badge_down(11.6, 11.6, 3.6)
 

@@ -55,101 +55,148 @@ clock.writeConfig("dateDisplayFormat", "BelowTime");
 """
 
 
+def _tint(hexv, t):
+    """Mix a #rrggbb colour toward white by t (0..1) for the leading-tip glow."""
+    r, g, b = (int(hexv[i:i + 2], 16) for i in (1, 3, 5))
+    return "#%02x%02x%02x" % tuple(round(v + (255 - v) * t) for v in (r, g, b))
+
+
 def splash_qml(bg, track, accent):
     """Splash A: the operating system's own logo, centred, with a thin accent line
-    under it that fills as Plasma starts. The logo is not ours: install.sh copies the
-    file named by LOGO= in /etc/os-release into images/ (logo.svg or logo.png); if
-    there is none, the Plasma logo from the icon theme is shown."""
-    return f"""// Cocoa splash (A): the OS logo over a thin accent progress line.
+    under it that fills smoothly in one clean 0% -> 100% cycle as Plasma starts.
+    The logo is not ours: install.sh copies the file named by LOGO= in /etc/os-release
+    into images/ (logo.svg or logo.png); if there is none, the Plasma logo is shown."""
+    tip = _tint(accent, 0.38)
+    return f"""// Cocoa splash (A): the OS logo over a thin accent progress line (one clean cycle).
 import QtQuick
 import org.kde.kirigami as Kirigami
 
 Rectangle {{
     id: root
     color: "{bg}"
-    property int stage
+    property int stage: 0
+    readonly property bool animate: Kirigami.Units.longDuration > 1
 
-    // ksplash counts up to 6 stages while the session starts, but they come in
-    // bursts with long gaps, so the line would sit still. It also creeps forward
-    // on its own (fast at first, slowing down, never past 90 %) and each stage
-    // jumps it ahead; it never moves backwards.
-    property real creep: 0
-    property real staged: Math.min(1, Math.max(0, stage / 6))
-    Behavior on staged {{
-        NumberAnimation {{ duration: Kirigami.Units.veryLongDuration; easing.type: Easing.OutCubic }}
+    // ksplash counts up to 6 stages in bursts while the session starts. Every frame
+    // catches up briskly when a stage arrives and otherwise drifts gently toward
+    // 92 % so the bar never stalls or moves backwards, then finishes cleanly at 100 %
+    // with one single sheen pass (no infinite loop).
+    property real progress: 0
+    property bool sheenDone: false
+
+    FrameAnimation {{
+        running: root.animate && root.progress < 1
+        onTriggered: {{
+            const dt = Math.min(frameTime, 0.05)
+            const floor = root.stage >= 6 ? 1.0 : Math.min(1, Math.max(0, root.stage / 6))
+            if (root.stage >= 6) {{
+                root.progress += (1.0 - root.progress) * (1 - Math.exp(-10.0 * dt))
+                if (root.progress > 0.996) {{
+                    root.progress = 1.0
+                }}
+            }} else if (root.progress < floor) {{
+                root.progress += (floor - root.progress) * (1 - Math.exp(-6.5 * dt))
+            }} else {{
+                root.progress += (0.92 - root.progress) * (1 - Math.exp(-0.28 * dt))
+            }}
+            if (!root.sheenDone && root.progress >= 0.98) {{
+                root.sheenDone = true
+                finishAnim.start()
+            }}
+        }}
     }}
-    readonly property real progress: Math.max(creep, staged)
 
-    NumberAnimation on creep {{
-        from: 0
-        to: 0.9
-        duration: 9000
-        easing.type: Easing.OutQuad
-        running: true
+    onStageChanged: {{
+        if (!animate) {{
+            progress = Math.min(1, Math.max(0, stage / 6))
+        }}
+    }}
+    Component.onCompleted: {{
+        if (!animate) {{
+            progress = Math.min(1, Math.max(0, stage / 6))
+        }}
     }}
 
     Item {{
         id: content
         anchors.fill: parent
-        opacity: 0
         readonly property real size: Kirigami.Units.gridUnit * 8
 
         Item {{
             id: group
             anchors.centerIn: parent
-            width: content.size * 1.43
-            height: content.size * 1.36 + line.height
+            width: content.size * 1.45
+            height: content.size * 1.34 + lineWrap.height
 
-            Image {{
-                id: logo
+            Item {{
+                id: logoWrap
                 anchors.horizontalCenter: parent.horizontalCenter
+                y: root.animate ? 8 : 0
                 width: content.size
                 height: content.size
-                sourceSize.width: content.size * 2
-                sourceSize.height: content.size * 2
-                fillMode: Image.PreserveAspectFit
-                asynchronous: true
-                smooth: true
-                source: "images/logo.svg"
-                onStatusChanged: if (status === Image.Error && source.toString().endsWith(".svg")) source = "images/logo.png"
-            }}
-            Kirigami.Icon {{
-                anchors.fill: logo
-                source: "start-here-kde-plasma"
-                visible: logo.status === Image.Error
+                opacity: root.animate ? 0 : 1
+                scale: root.animate ? 0.96 : 1
+
+                Image {{
+                    id: logo
+                    anchors.fill: parent
+                    sourceSize.width: content.size * 2
+                    sourceSize.height: content.size * 2
+                    fillMode: Image.PreserveAspectFit
+                    asynchronous: true
+                    smooth: true
+                    source: "images/logo.svg"
+                    onStatusChanged: if (status === Image.Error && source.toString().endsWith(".svg")) source = "images/logo.png"
+                }}
+                Kirigami.Icon {{
+                    anchors.fill: parent
+                    source: "start-here-kde-plasma"
+                    visible: logo.status === Image.Error
+                }}
             }}
 
-            Rectangle {{
-                id: line
+            Item {{
+                id: lineWrap
                 anchors.bottom: parent.bottom
                 width: parent.width
-                height: Math.max(2, Math.round(Kirigami.Units.gridUnit / 6))
-                radius: height / 2
-                color: "{track}"
+                height: Math.max(3, Math.round(Kirigami.Units.gridUnit / 5))
+                opacity: root.animate ? 0 : 1
 
                 Rectangle {{
-                    height: parent.height
-                    radius: parent.radius
-                    color: "{accent}"
-                    width: Math.max(height, parent.width * root.progress)
-                    // a soft highlight sweeping along the filled part
-                    clip: true
+                    id: line
+                    anchors.fill: parent
+                    radius: height / 2
+                    color: "{track}"
+
                     Rectangle {{
-                        width: line.width * 0.25
+                        id: fill
                         height: parent.height
-                        x: -width
+                        radius: parent.radius
+                        visible: root.progress > 0.002
+                        opacity: Math.min(1, root.progress * 25)
+                        width: Math.max(height, parent.width * root.progress)
+                        clip: true
                         gradient: Gradient {{
                             orientation: Gradient.Horizontal
-                            GradientStop {{ position: 0; color: "transparent" }}
-                            GradientStop {{ position: 0.5; color: Qt.rgba(1, 1, 1, 0.4) }}
-                            GradientStop {{ position: 1; color: "transparent" }}
+                            GradientStop {{ position: 0.0; color: "{accent}" }}
+                            GradientStop {{ position: 0.65; color: "{accent}" }}
+                            GradientStop {{ position: 1.0; color: "{tip}" }}
                         }}
-                        NumberAnimation on x {{
-                            from: -line.width * 0.25
-                            to: line.width
-                            duration: 1400
-                            loops: Animation.Infinite
-                            running: true
+
+                        // single completion sheen (runs once when the bar finishes)
+                        Rectangle {{
+                            id: sheen
+                            width: line.width * 0.32
+                            height: parent.height
+                            radius: parent.radius
+                            x: -width
+                            visible: sheenAnim.running
+                            gradient: Gradient {{
+                                orientation: Gradient.Horizontal
+                                GradientStop {{ position: 0.0; color: "transparent" }}
+                                GradientStop {{ position: 0.5; color: Qt.rgba(1, 1, 1, 0.55) }}
+                                GradientStop {{ position: 1.0; color: "transparent" }}
+                            }}
                         }}
                     }}
                 }}
@@ -157,13 +204,37 @@ Rectangle {{
         }}
     }}
 
-    OpacityAnimator {{
-        target: content
-        from: 0
-        to: 1
-        duration: Kirigami.Units.veryLongDuration * 2
-        easing.type: Easing.InOutQuad
-        running: true
+    // Staggered entrance: logo settles in first, progress track follows shortly after
+    ParallelAnimation {{
+        running: root.animate
+        NumberAnimation {{ target: logoWrap; property: "opacity"; to: 1; duration: 450; easing.type: Easing.OutCubic }}
+        NumberAnimation {{ target: logoWrap; property: "scale"; to: 1; duration: 450; easing.type: Easing.OutCubic }}
+        NumberAnimation {{ target: logoWrap; property: "y"; to: 0; duration: 450; easing.type: Easing.OutCubic }}
+        SequentialAnimation {{
+            PauseAnimation {{ duration: 140 }}
+            NumberAnimation {{ target: lineWrap; property: "opacity"; to: 1; duration: 360; easing.type: Easing.OutCubic }}
+        }}
+    }}
+
+    // Single completion cycle: one sheen sweep across the full bar, then a quiet fade-out
+    SequentialAnimation {{
+        id: finishAnim
+        NumberAnimation {{
+            id: sheenAnim
+            target: sheen
+            property: "x"
+            from: -sheen.width
+            to: line.width
+            duration: 360
+            easing.type: Easing.InOutQuad
+        }}
+        NumberAnimation {{
+            target: line
+            property: "opacity"
+            to: 0
+            duration: 240
+            easing.type: Easing.OutCubic
+        }}
     }}
 }}
 """
@@ -254,15 +325,17 @@ def preview_svg(pal, accent, selection, light):
         x = 100 + i * 70
         if i == 0:
             o.append(f'<rect x="{x}" y="1020" width="62" height="54" rx="4" fill="{P["surface0"]}"/>')
-            o.append(f'<rect x="{x + 19}" y="1068" width="24" height="3" fill="{acc}"/>')
+            o.append(f'<rect x="{x + 19}" y="1068" width="24" height="3" rx="1.5" fill="{acc}"/>')
         elif i in (1, 2, 4):
-            o.append(f'<rect x="{x + 27}" y="1068" width="8" height="3" fill="{dot}"/>')
+            o.append(f'<rect x="{x + 27}" y="1068" width="9" height="3" rx="1.5" fill="{dot}"/>')
             if i == 1:
-                o.append(f'<rect x="{x + 7}" y="1068" width="5" height="3" rx="1.5" fill="{dot}"/>'
-                         f'<rect x="{x + 50}" y="1068" width="5" height="3" rx="1.5" fill="{dot}"/>')
+                o.append(f'<rect x="{x + 45}" y="1068" width="5" height="3" rx="1.5" fill="{acc}" fill-opacity="0.62"/>')
         o.append(f'<rect x="{x + 13}" y="1029" width="36" height="36" rx="9" fill="{col}"/>')
     for i in range(4):
-        o.append(f'<circle cx="{1640 + i * 44}" cy="1047" r="9" fill="none" stroke="{acc if i == 2 else P["text"]}" stroke-width="2.6"/>')
+        if i == 2:
+            o.append(f'<rect x="{1618 + i * 44}" y="1020" width="44" height="54" rx="4" fill="{P["surface0"]}"/>')
+            o.append(f'<rect x="{1629 + i * 44}" y="1068" width="22" height="3" rx="1.5" fill="{acc}"/>')
+        o.append(f'<circle cx="{1640 + i * 44}" cy="1047" r="9" fill="none" stroke="{P["text"]}" stroke-width="2.6"/>')
     o.append(f'<rect x="1818" y="1034" width="70" height="12" rx="6" fill="{P["text"]}"/>')
     o.append(f'<rect x="1828" y="1052" width="60" height="9" rx="4.5" fill="{P["subtext1"]}"/>')
     return f'<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">{"".join(o)}</svg>'

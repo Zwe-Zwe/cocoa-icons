@@ -6,10 +6,15 @@ The look, settled on the design canvas:
     headers and footers in Mantle;
   * selection: solid Surface0 plates; the current item in lists takes the colour
     scheme's selection colour, the same as in apps;
-  * task buttons: the active window on a Surface0 plate with a short accent bar
-    on the panel edge, running windows a small grey dot, hover an accent tint;
-  * apps with several windows: two grey satellite dots either side of the
-    indicator (Plasma's group-expander overlay);
+  * task buttons ("Breeze top"): Breeze's layout made quieter. Every running
+    app sits on a faint plate with a 2 px line on the edge away from the screen
+    (the top of a bottom panel): grey when running, mauve on a Surface0 plate
+    when focused, dimmer and plate-less when minimised, peach for attention;
+  * apps with several windows: a small solid accent dot with a "+" cut in, at
+    the panel edge under the icon (Plasma's group-expander overlay). Plasma only
+    says "more than one", so the mark never looks like a window count;
+  * active tabs / system tray popups: a translucent plate with the same accent
+    line on the edge away from the screen;
   * tooltips: Base with a hairline, as app tooltips;
   * sliders: a 4 px track, accent fill and a solid round accent handle;
   * every corner 3 px, the same as the window decoration.
@@ -92,13 +97,13 @@ def frame(p, ox, oy, fill, *, op=1.0, border=None, cw=4, ch=4, k=K, r=R,
             if bar:
                 col = bar
                 if side == "south" and (cx, cy) == (1, 2):
-                    g.append(f'<rect x="{x}" y="{y + h - 3}" width="{w}" height="2" fill="{col}"/>')
+                    g.append(f'<rect x="{x}" y="{y + h - 3}" width="{w}" height="2" rx="1" fill="{col}"/>')
                 if side == "north" and (cx, cy) == (1, 0):
-                    g.append(f'<rect x="{x}" y="{y + 1}" width="{w}" height="2" fill="{col}"/>')
+                    g.append(f'<rect x="{x}" y="{y + 1}" width="{w}" height="2" rx="1" fill="{col}"/>')
                 if side == "west" and (cx, cy) == (0, 1):
-                    g.append(f'<rect x="{x + 1}" y="{y}" width="2" height="{h}" fill="{col}"/>')
+                    g.append(f'<rect x="{x + 1}" y="{y}" width="2" height="{h}" rx="1" fill="{col}"/>')
                 if side == "east" and (cx, cy) == (2, 1):
-                    g.append(f'<rect x="{x + w - 3}" y="{y}" width="2" height="{h}" fill="{col}"/>')
+                    g.append(f'<rect x="{x + w - 3}" y="{y}" width="2" height="{h}" rx="1" fill="{col}"/>')
         el.append(f'<g id="{p}{nm}">{"".join(g)}</g>')
     if hints:
         t, b, l, rt = hints
@@ -187,16 +192,19 @@ def files(pal, accent, light, selection):
              '<rect id="hint-right-margin" x="80" y="14" width="6" height="2" fill-opacity="0"/>')
     F["widgets/plasmoidheading.svg"] = svg([hm, fm, hints])
 
-    # task buttons: plate + edge indicator; corner length sets the indicator length
-    # (a 40 px button keeps a 16 px bar for the active window, a 6 px dot otherwise)
+    # task buttons ("Breeze top"): every corner piece is `long` px wide, so a
+    # 40 px button keeps a line of 40 - 2*long px (it stretches with the button).
+    # The line sits on the edge away from the screen, as Breeze's does.
+    faint = pal["surface2"] if light else pal["surface1"]
     states = {
-        "focus": dict(fill=pal["surface0"], bar=acc, long=12),
-        "normal": dict(fill="#000000", op=0, bar=dot, long=17),
-        "hover": dict(fill=acc, op=.2, bar=dot, long=17),
-        "minimized": dict(fill="#000000", op=0, bar=dim, long=17),
-        "attention": dict(fill=attention, op=.25, bar=attention, long=12),
+        "focus": dict(fill=pal["surface0"], bar=acc, long=5),
+        "normal": dict(fill=pal["text"], op=.06, bar=dim, long=8),
+        "hover": dict(fill=acc, op=.16, bar=dot, long=8),
+        "minimized": dict(fill="#000000", op=0, bar=faint, long=8),
+        "attention": dict(fill=attention, op=.18, bar=attention, long=5),
         "progress": dict(fill=pal["green"], op=.3, bar=None, long=4),
     }
+    far = {"south": "north", "north": "south", "west": "east", "east": "west"}
     parts, y = [], 0
     for orient, side in (("", "south"), ("north-", "north"), ("west-", "west"), ("east-", "east")):
         x = 0
@@ -204,20 +212,24 @@ def files(pal, accent, light, selection):
             vertical = side in ("west", "east")
             cw, ch = (4, o["long"]) if vertical else (o["long"], 4)
             m, w, h = frame(f"{orient}{st}-", x, y, o["fill"], op=o.get("op", 1), bar=o["bar"],
-                            side=side, cw=cw, ch=ch, hints=(3, 3, 3, 3))
+                            side=far[side], cw=cw, ch=ch, k=40 - 2 * o["long"], hints=(3, 3, 3, 3))
             parts.append(m)
             x += w + 8
         y += 60
     # apps with several windows: Plasma lays `group-expander-<edge>` over the button,
-    # centred on the panel edge at its natural size; it adds two grey satellite dots
-    # either side of the indicator (centres 13 px out), whatever the window's state
+    # centred on the panel edge at its natural size. The mark is a 6.8 px accent dot
+    # with a "+" cut in (drawn in the panel colour), touching the screen-side edge.
     gy = y + 10
-    sat = lambda x, y_, w, h: f'<rect x="{x}" y="{y_}" width="{w}" height="{h}" rx="1" fill="{dot}"/>'
+    def plusdot(cx, cy):
+        a = 1.6
+        return (f'<circle cx="{cx}" cy="{cy}" r="3.4" fill="{acc}"/>'
+                f'<path d="M{cx - a:g},{cy}H{cx + a:g}M{cx},{cy - a:g}V{cy + a:g}" stroke="{pal["mantle"]}" '
+                f'stroke-width="1.1" stroke-linecap="round" fill="none"/>')
     clear = lambda x, y_, w, h: f'<rect x="{x}" y="{y_}" width="{w}" height="{h}" fill="#000" fill-opacity="0"/>'
-    parts.append(f'<g id="group-expander-bottom">{clear(0, gy, 29, 3)}{sat(0, gy, 3, 2)}{sat(26, gy, 3, 2)}</g>')
-    parts.append(f'<g id="group-expander-top">{clear(40, gy, 29, 3)}{sat(40, gy + 1, 3, 2)}{sat(66, gy + 1, 3, 2)}</g>')
-    parts.append(f'<g id="group-expander-left">{clear(80, gy, 3, 29)}{sat(81, gy, 2, 3)}{sat(81, gy + 26, 2, 3)}</g>')
-    parts.append(f'<g id="group-expander-right">{clear(90, gy, 3, 29)}{sat(90, gy, 2, 3)}{sat(90, gy + 26, 2, 3)}</g>')
+    parts.append(f'<g id="group-expander-bottom">{clear(0, gy, 12, 8)}{plusdot(6, gy + 4.5)}</g>')
+    parts.append(f'<g id="group-expander-top">{clear(20, gy, 12, 8)}{plusdot(26, gy + 3.5)}</g>')
+    parts.append(f'<g id="group-expander-left">{clear(40, gy, 8, 12)}{plusdot(43.5, gy + 6)}</g>')
+    parts.append(f'<g id="group-expander-right">{clear(60, gy, 8, 12)}{plusdot(64.5, gy + 6)}</g>')
     F["widgets/tasks.svg"] = svg(parts)
 
     # list and grid items (Kickoff, the tray, settings lists)
@@ -228,11 +240,18 @@ def files(pal, accent, light, selection):
         parts.append(m)
     F["widgets/viewitem.svg"] = svg(parts)
 
-    # active tabs: a Surface0 plate, as the Applications / Places switch
-    parts = []
-    for n, sd in enumerate(("north", "south", "west", "east")):
-        m, _, _ = frame(f"{sd}-active-tab-", n * 40, 0, pal["surface0"], hints=(6, 6, 10, 10))
+    # active tabs & open system tray popups: a translucent plate (it blends to about
+    # Surface0 on Mantle) with the task buttons' accent line on the edge away from
+    # the screen, as Breeze. Must stay translucent because Plasma's Peek at Desktop /
+    # Minimize All applet draws `widgets/tabbar` on top of its icon.
+    parts, x = [], 0
+    for sd in ("north", "south", "west", "east"):
+        vertical = sd in ("west", "east")
+        cw, ch = (4, 8) if vertical else (8, 4)
+        m, w, _ = frame(f"{sd}-active-tab-", x, 0, pal["text"], op=.15, bar=acc, side=far[sd],
+                        cw=cw, ch=ch, k=14, hints=(6, 6, 10, 10))
         parts.append(m)
+        x += w + 8
     F["widgets/tabbar.svg"] = svg(parts)
 
     # sliders: 4 px track, accent fill, solid round handle

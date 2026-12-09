@@ -47,6 +47,19 @@ colour schemes.
   KRunner, About this System, Day-Night Cycle and Legacy X11 (`src/sysicons.py`).
   App icons stay on their originals, and other icons that only linked to a
   settings icon keep the drawing they had.
+- Panel and tray glyphs take the panel's text colour (light on a dark panel,
+  dark on a light one) instead of the accent, so they no longer sit
+  purple-on-purple; the accent stays for app toolbars and symbolic icons. New
+  tray drawings for the Notifications bell (idle, unread with a peach dot, do
+  not disturb), Cachy-Update (the CachyOS C with a green check or a red update
+  badge, yellow in colour-blind mode), Easy Effects, Klipper and Show Desktop
+  (`src/tray.py`).
+- `tools/cocoa-tray` (optional): Claude, Mullvad VPN and XDM load their tray
+  picture from their own files, so no icon theme reaches them. The tool
+  renders Cocoa versions (Mullvad keeps red to green for disconnected to
+  connected), swaps them in with `sudo`, keeps the originals and adds a pacman
+  hook so updates get them again; `sudo cocoa-tray uninstall` puts everything
+  back.
 - The Claude desktop app is drawn on its original icon: the cream mark (Simple
   Icons) on a terracotta square, in each flavour's peach.
 - CachyOS: the Hello and Cachy-Update app icons are now CachyOS's original
@@ -102,11 +115,17 @@ colour schemes.
   colours.
 - Splash screen, part of each Global Theme: the operating system's own logo
   (from `LOGO=` in `/etc/os-release`, copied by `install.sh`) over a thin
-  accent line that fills as Plasma starts (it creeps forward between Plasma's
-  start-up stages, with a soft highlight sweeping along it, so it never sits
-  still); the Plasma logo when there is none.
-- Apps with several windows show two grey satellite dots either side of
-  their task indicator (Plasma's group-expander overlay).
+  accent line that fills smoothly in one clean 0–100% cycle as Plasma starts
+  (staggered logo/track entrance, stall-free drift between stages, leading-tip
+  glow and a single completion sheen before fading out); the Plasma logo when
+  there is none.
+- Panel task buttons follow Breeze's layout, made quieter: every running app
+  sits on a faint plate with a 2 px line on the edge away from the screen (grey
+  when running, the accent on a Surface0 plate when focused, dimmer and
+  plate-less when minimised, peach for attention). Apps with several windows
+  get a small accent dot with a "+" cut in under the icon (Plasma's
+  group-expander overlay), which never reads as a window count. Open tray
+  popups get a translucent plate with the same accent line.
 - Colour schemes aligned with the decoration and Plasma Style: the selection
   colour now keeps at least 4.5:1 with the text (was 4:1), secondary text is
   Subtext1 (Latte's Subtext0 fell below 4.5:1), and the window-manager title

@@ -3,7 +3,7 @@
 An icon theme for KDE Plasma in the [Catppuccin](https://catppuccin.com)
 palette. Popular apps keep their own icon, redrawn flat in Catppuccin colours;
 every other app icon is a dark tile with an accent glyph. Folders and file
-types share the same style, the tray follows the accent, and the battery icon
+types share the same style, tray glyphs follow the panel's text colour, and the battery icon
 shows the real level. Comes in Mocha, Macchiato, Frappé and the light Latte,
 each with all 14 accents, plus a matching KDE colour scheme and cursor theme
 for every one, a minimal window decoration per flavour and a Plasma Style
@@ -100,7 +100,7 @@ Requirements: Python 3.12+, Pillow, `rsvg-convert` (librsvg).
   code, fonts and the rest are a dark page whose folded corner and glyph use a
   fixed Catppuccin colour per category (PDF red, spreadsheets green, images
   mauve, ...). 16–24px file icons use the same colours on a small page.
-- **Accent everywhere.** Folders, 16/22px glyphs, panel and tray icons, actions and
+- **Accent everywhere.** Folders, 16/22px glyphs, actions and
   symbolic icons are recoloured per accent (about 9,500 files per variant). The
   oomox highlight blue `#5294e2` becomes Catppuccin Blue, or Sapphire in the
   Blue variant.
@@ -138,10 +138,12 @@ Requirements: Python 3.12+, Pillow, `rsvg-convert` (librsvg).
   `Cocoa-Latte-Mauve-Plasma`, …): a solid Mantle panel with a Surface0
   hairline, popups and widgets on Base with Mantle headers and a soft shadow,
   Surface0 plates for selection, and an accent tint on the current list item.
-  The active task sits on a plate with a short accent bar, running ones get a
-  small grey dot, and an app with several windows gets two grey satellite
-  dots either side of its indicator. Sliders have a solid round accent handle. 3 px corners
-  throughout, as the decoration. Parts it doesn't draw fall back to Breeze in
+  Task buttons follow Breeze's layout, made quieter: running apps on a faint
+  plate with a thin line on the edge away from the screen, the focused one on
+  a Surface0 plate with an accent line, and a small accent "+" dot for apps
+  with several windows (open tray popups get the same plate and line).
+  Sliders have a solid round accent handle. 3 px corners throughout, as the
+  decoration. Parts it doesn't draw fall back to Breeze in
   the matching colour scheme, which it bundles.
 - **Global Theme.** One per flavour and accent (`Cocoa-Mauve-Global`, …),
   listed as Cocoa Mauve under Global Theme. *Appearance settings* sets the
@@ -199,6 +201,7 @@ install.sh               copy built themes into ~/.local/share/icons
 src/glyphs.py            hand-drawn glyphs (apps, symbolic, device tiles)
 src/apps.py              app icons drawn on their originals
 src/sysicons.py          System Settings icons in Cocoa's own style
+src/tray.py              tray drawings (Notifications, Cachy-Update) and the pictures for tools/cocoa-tray
 src/aliases.tsv          name -> existing icon aliases
 src/mime_icons.txt       file-type icon names that get the Cocoa page
 src/tile_apps.txt        apps whose upstream glyph gets the tile treatment
@@ -219,6 +222,7 @@ tools/qtcheck.py         draws every icon with Qt (Plasma) and librsvg (GTK) and
 tools/color-schemes.py   writes extras/color-schemes
 tools/preview.py         renders docs/preview.png from ./build
 tools/package.sh         packs ./build into release archives in ./dist
+tools/cocoa-tray         optional: swaps Cocoa tray pictures into Claude, Mullvad VPN and XDM (sudo)
 .github/workflows/       CI build; a pushed v* tag publishes a release
 build/, dist/, docs/sheets/  output (git-ignored)
 ```
@@ -236,7 +240,9 @@ files. It only ever deletes folders that carry its `.icon-theme-build` marker.
 ## Limits
 
 - An icon theme can't restyle tray icons that apps send as raw images (Mullvad
-  VPN, XDM, AmneziaVPN, Claude, Cider). Steam ships its own tray images.
+  VPN, XDM, AmneziaVPN, Claude, Cider, Telegram, Viber). Steam ships its own tray
+  images. `tools/cocoa-tray` covers Claude, Mullvad VPN and XDM; Telegram uses
+  the theme's icon with Settings > Advanced > Monochrome icon turned on.
 - New app glyphs are simplified geometric versions in the theme's style, not
   exact brand logos.
 - Plasma paints icons requested with a `-symbolic` name in the text colour, so

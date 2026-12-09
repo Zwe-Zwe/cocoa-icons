@@ -331,6 +331,47 @@ def build_app_icons(dst, flavour, rep=None):
             rep["added"].append(f"apps/64/{main}.svg")
     log(f"app icons: {n} drawn on their originals ({FLAVOUR_TITLES[flavour]})")
 
+# ------------------------------------------------------------ redraw helpers
+# When a name is redrawn, other names that link to it (apps such as Gourmet or
+# YaST that upstream pointed at a settings icon) keep the drawing they had.
+def link_index(dst):
+    links = {}
+    for root, dirs, files in os.walk(dst):
+        for f in dirs + files:
+            q = os.path.join(root, f)
+            if os.path.islink(q):
+                links.setdefault(os.path.normpath(os.path.join(root, os.readlink(q))), []).append(q)
+    return links
+
+
+def keep_followers(p, links, mine):
+    """before p is replaced: move what p shows to the names linking to it
+    (except names in `mine`, which are being redrawn too)"""
+    fol = sorted(q for q in links.pop(p, []) if os.path.basename(q)[:-4] not in mine and q not in mine)
+    if not fol:
+        return
+    if os.path.islink(p):
+        home = os.path.normpath(os.path.join(os.path.dirname(p), os.readlink(p)))
+    else:
+        home = fol.pop(0)
+        os.remove(home)
+        shutil.move(p, home)
+    for q in fol:
+        os.remove(q)
+        os.symlink(os.path.relpath(home, os.path.dirname(q)), q)
+    links.setdefault(home, []).extend(fol)
+
+
+def redraw(dst, rel, text, links, mine):
+    p = os.path.join(dst, rel)
+    if os.path.lexists(p):
+        keep_followers(p, links, mine)
+        if os.path.lexists(p):
+            os.remove(p)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    open(p, "w", encoding="utf-8").write(text)
+
+
 # ------------------------------------------------------------ system icons
 # System Settings categories and pages in Cocoa's own style (src/sysicons.py):
 # each settings group has its own Catppuccin colour. Written per flavour at 64
@@ -344,30 +385,7 @@ def build_system_icons(dst, flavour):
     swap = {UPSTREAM_ACCENT.lower(), BASE_HIGHLIGHT.lower()}
     keep = lambda v: nudge(v) if v.lower() in swap else v
     mine = {x for names in sysicons.NAMES.values() for x in names}
-    # other names that link to one we redraw (apps such as Gourmet or YaST that
-    # upstream pointed at a settings icon) keep the drawing they had
-    links = {}
-    for root, dirs, files in os.walk(dst):
-        for f in dirs + files:
-            q = os.path.join(root, f)
-            if os.path.islink(q):
-                links.setdefault(os.path.normpath(os.path.join(root, os.readlink(q))), []).append(q)
-
-    def keep_followers(p):
-        fol = [q for q in links.pop(p, []) if os.path.basename(q)[:-4] not in mine]
-        if not fol:
-            return
-        if os.path.islink(p):
-            home = os.path.normpath(os.path.join(os.path.dirname(p), os.readlink(p)))
-        else:
-            home = fol.pop(0)
-            os.remove(home)
-            shutil.move(p, home)
-        for q in fol:
-            os.remove(q)
-            os.symlink(os.path.relpath(home, os.path.dirname(q)), q)
-        links.setdefault(home, []).extend(fol)
-
+    links = link_index(dst)
     n = kept = 0
     for key, names in sysicons.NAMES.items():
         names = [x for x in names if x not in owned]
@@ -380,13 +398,133 @@ def build_system_icons(dst, flavour):
                 p = os.path.join(d, f"{name}.svg")
                 if os.path.lexists(p):
                     kept += len(links.get(p, []))
-                    keep_followers(p)
+                    keep_followers(p, links, mine)
                     if os.path.lexists(p):
                         os.remove(p)
                 open(p, "w", encoding="utf-8").write(svg)
         n += len(names)
     log(f"system icons: {n} names in Cocoa's settings style, {kept} linked names kept as they were "
         f"({FLAVOUR_TITLES[flavour]})")
+
+# ------------------------------------------------------------ tray icons
+# The Notifications applet and Cachy-Update in the tray (src/tray.py): glyph in
+# the accent marker, status colours from the flavour. Written per flavour after
+# the app icons, at 16/22/24 (apps/16 too where the name is there, since apps/
+# wins over panel/ in lookups); apps_22 links these names to the 16 px glyph.
+def tray_dirs(dst, name):
+    if name.endswith("-symbolic"):
+        have = [os.path.relpath(p, dst) for p in glob.glob(os.path.join(dst, "*", "symbolic", f"{name}.svg"))]
+        return have or [f"status/symbolic/{name}.svg"]
+    have = [f"apps/16/{name}.svg"] if os.path.lexists(os.path.join(dst, "apps", "16", f"{name}.svg")) else []
+    sub = "panel" if name.startswith("cachy-update") else "status"
+    return have + [f"{sub}/{s}/{name}.svg" for s in ("16", "22", "24")]
+
+
+def build_tray_icons(dst, flavour):
+    import tray
+    c = PALETTES[flavour]
+    acc = UPSTREAM_ACCENT
+    mine = set(tray.BELL_NAMES) | set(tray.CACHY_NAMES)
+    links = link_index(dst)
+    for name, state in tray.BELL_NAMES.items():
+        for rel in tray_dirs(dst, name):
+            redraw(dst, rel, tray.bell(acc, c, state), links, mine)
+    for name, (badge, kind) in tray.CACHY_NAMES.items():
+        for rel in tray_dirs(dst, name):
+            redraw(dst, rel, tray.cachy(acc, c[badge], kind), links, mine)
+    # Easy Effects asks for its -symbolic name in the tray; at 16/22 px that was
+    # its full-colour app icon. Give it the one-colour glyph.
+    ee = "com.github.wwmm.easyeffects"
+    if ee in glyphs.APP:
+        redraw(dst, f"apps/16/{ee}-symbolic.svg", svg_symbolic(glyphs.APP[ee]["glyph"]), links, mine)
+    log(f"tray icons: {len(tray.BELL_NAMES)} notification and {len(tray.CACHY_NAMES)} Cachy-Update names "
+        f"({FLAVOUR_TITLES[flavour]})")
+
+
+# Tray and panel glyphs take Plasma's text colour: Plasma restyles icons that
+# carry the "current-color-scheme" style sheet, so they are light on a dark
+# panel and dark on a light one. Covers panel/*, status/symbolic and the names
+# tray items ask for (TRAY_TEXT); app toolbars keep the accent elsewhere.
+TRAY_TEXT = ["klipper-symbolic", "com.github.wwmm.easyeffects-symbolic",
+             "com.github.wwmm.easyeffects-symbolic-symbolic",   # Plasma's tray tries <name>-symbolic first
+             "easyeffects-symbolic",
+             "telegram-panel", "telegram-attention-panel", "telegram-mute-panel",
+             "desktop-symbolic"]          # the Show Desktop applet
+_ACC_RX = re.compile(re.escape(UPSTREAM_ACCENT), re.I)
+_TAG_RX = re.compile(r"<(path|circle|rect|ellipse|polygon|polyline|line|g|use)\b[^>]*>")
+CCS = '<style id="current-color-scheme" type="text/css">.ColorScheme-Text {{ color:{text}; }}</style>'
+
+
+def text_svg(t, text):
+    if "current-color-scheme" in t or not _ACC_RX.search(t):
+        return None
+    t = re.sub(r'id="cs-fixed"', 'id="current-color-scheme"', t)
+    t = re.sub(r"\.CS-fixed-Text\s*\{\s*color:\s*#[0-9a-fA-F]{6};?\s*\}", f".ColorScheme-Text {{ color:{text}; }}", t)
+    t = t.replace('class="CS-fixed-Text"', 'class="ColorScheme-Text"')
+
+    def tag(m):
+        g = m.group(0)
+        if not _ACC_RX.search(g):
+            return g
+        g = _ACC_RX.sub("currentColor", g)
+        if "ColorScheme-Text" in g:
+            return g
+        if 'class="' in g:
+            return g.replace('class="', 'class="ColorScheme-Text ', 1)
+        return g.replace(m.group(1), m.group(1) + ' class="ColorScheme-Text"', 1)
+    t = _TAG_RX.sub(tag, t)
+    if "current-color-scheme" not in t:
+        t = re.sub(r"(<svg\b[^>]*>)", lambda m: m.group(1) + "<defs>" + CCS.format(text=text) + "</defs>", t, count=1)
+    return t
+
+
+# status/symbolic names the Plasma tray applets show (volume, network, battery,
+# Bluetooth, brightness, notifications, KDE Connect, keyboard indicators, ...)
+TRAY_STATUS = ("audio-volume", "audio-on", "audio-off", "microphone-sensitivity", "network-", "nm-",
+               "battery", "bluetooth", "display-brightness", "brightness", "notification",
+               "kdeconnect", "input-caps", "input-num", "redshift-status", "night-light",
+               "airplane-mode", "touchpad", "update-", "software-update")
+
+
+def follow_text(dst, c):
+    """runs after pin_classes (Base) / build_tray_icons (flavour bases). Each tray
+    name gets its own text-colour glyph; names outside the tray that shared the
+    file keep the accent drawing."""
+    import tray
+    occ = []                                   # (path, name) the tray uses
+    for sub in ("panel/16", "panel/22", "panel/24"):
+        d = os.path.join(dst, sub)
+        if os.path.isdir(d) and not os.path.islink(d):
+            occ += [(os.path.join(d, f), f[:-4]) for f in os.listdir(d) if f.endswith(".svg")]
+    d = os.path.join(dst, "status/symbolic")
+    occ += [(os.path.join(d, f), f[:-4]) for f in os.listdir(d)
+            if f.endswith(".svg") and f.startswith(TRAY_STATUS)]
+    for name in list(tray.BELL_NAMES) + list(tray.CACHY_NAMES) + TRAY_TEXT:
+        occ += [(p, name) for p in glob.glob(os.path.join(dst, "*", "*", f"{name}.svg"))
+                if p.split(os.sep)[-2] in ("16", "22", "24", "symbolic")
+                and not os.path.islink(os.path.dirname(p))]      # e.g. apps/22 -> 64 early on
+    mine = {os.path.normpath(p) for p, _ in occ}      # these exact files, not every same-named one
+    occ = [(os.path.normpath(p), name) for p, name in occ]
+    links = link_index(dst)
+    n = 0
+    # real files first, then links (which may now point at a converted file)
+    for p, name in sorted(set(occ), key=lambda x: (os.path.islink(x[0]), x[0])):
+        if not os.path.lexists(p):
+            continue
+        real = os.path.realpath(p)
+        if not os.path.isfile(real):
+            continue
+        new = text_svg(open(real, encoding="utf-8", errors="replace").read(), c["text"])
+        if new is None:
+            continue                           # no accent, or converted already
+        keep_followers(p, links, mine)         # outside names keep the accent glyph
+        if os.path.lexists(p):
+            os.remove(p)                       # a link becomes its own copy
+        open(p, "w", encoding="utf-8").write(new)
+        n += 1
+    log(f"{n} panel and tray glyphs follow the panel's text colour")
+    return n
+
 
 # ------------------------------------------------------------ device tiles
 # 64px device icons (drives, USB, phones, printers, ...) and the Trash were loud
@@ -568,6 +706,8 @@ def apps_22(dst):
     for line in open(os.path.join(ROOT, "src", "tile_apps.txt"), encoding="utf-8"):
         if line.strip() and not line.startswith("#"):
             tiles.add(line.split("\t")[0].strip())
+    import tray
+    tiles -= set(tray.CACHY_NAMES) | set(TRAY_TEXT)      # tray glyphs, not the app tile
     d16, d64 = os.path.join(dst, "apps", "16"), os.path.join(dst, "apps", "64")
     d22 = os.path.join(dst, "apps", "22")
     if os.path.islink(d22) or os.path.isfile(d22):
@@ -1053,8 +1193,10 @@ def build_base(src):
     desktop_folder(dst)
     build_app_icons(dst, "mocha", rep)
     build_system_icons(dst, "mocha")
+    build_tray_icons(dst, "mocha")
     normalise_sizes(dst)
     pin_classes(dst)
+    follow_text(dst, PALETTES["mocha"])
     apps_22(dst)
     qt_safe(dst)
 
@@ -1228,6 +1370,8 @@ def build_flavour_base(flavour):
         dn[:] = [d for d in dn if not os.path.islink(os.path.join(dp, d))]
     build_app_icons(dst, flavour)
     build_system_icons(dst, flavour)
+    build_tray_icons(dst, flavour)
+    follow_text(dst, PALETTES[flavour])
     head, secs = read_index(os.path.join(src, "index.theme"))
     main = next(x for x in secs if x[0] == "Icon Theme")[1]
     set_key(main, "Name", f"{DISPLAY} {FLAVOUR_TITLES[flavour]} Base")
@@ -1297,7 +1441,9 @@ def build_variant(accent, flavour="mocha"):
     set_key(main, "Comment", f"Catppuccin {fl} icons with the {title} accent ({acc}); needs {needs} next to it")
     set_key(main, "Inherits", "Papirus-Dark,breeze-dark,hicolor")
     main[:] = [l for l in main if not l.startswith("Hidden=")]
-    set_key(main, "FollowsColorScheme", "true" if FOLLOW_SCHEME else "false")
+    # true so Plasma restyles the panel/tray glyphs (follow_text); every other
+    # icon is pinned (pin_classes) and carries no colour-scheme style sheet
+    set_key(main, "FollowsColorScheme", "true")
     write_index(os.path.join(dst, "index.theme"), head, secs)
     log(f"{theme_name(title, flavour)}: accent {acc}, highlight {hl}: {n_acc} recoloured, "
         f"{n_ref} shared from Base, {n_lnk} aliases/dir links, {n_live} selection-aware")
